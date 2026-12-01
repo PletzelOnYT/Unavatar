@@ -438,6 +438,120 @@ communityDiscordHint.TextWrapped = true
 communityDiscordHint.ZIndex = 31
 communityDiscordHint.Parent = communityPanel
 
+local communityExportButton = Instance.new("TextButton")
+communityExportButton.Size = UDim2.new(0, 124, 0, 26)
+communityExportButton.Position = UDim2.new(1, -134, 1, -29)
+communityExportButton.BackgroundColor3 = Color3.fromRGB(65, 160, 105)
+communityExportButton.TextColor3 = Color3.new(1, 1, 1)
+communityExportButton.Font = Enum.Font.GothamBold
+communityExportButton.TextSize = 10
+communityExportButton.Text = "Export Current JSON"
+communityExportButton.ZIndex = 31
+communityExportButton.Parent = communityPanel
+
+local communityExportPanel = Instance.new("Frame")
+communityExportPanel.Name = "CommunityMorphExportPanel"
+communityExportPanel.Size = UDim2.new(0, 360, 0, 300)
+communityExportPanel.Position = UDim2.new(0.5, -180, 0.5, -150)
+communityExportPanel.BackgroundColor3 = Color3.fromRGB(24, 24, 24)
+communityExportPanel.BorderSizePixel = 0
+communityExportPanel.Visible = false
+communityExportPanel.ZIndex = 40
+communityExportPanel.Parent = screenGui
+local exportPanelCorner = Instance.new("UICorner")
+exportPanelCorner.CornerRadius = UDim.new(0, 10)
+exportPanelCorner.Parent = communityExportPanel
+local exportPanelStroke = Instance.new("UIStroke")
+exportPanelStroke.Color = Color3.fromRGB(80, 180, 255)
+exportPanelStroke.Thickness = 2
+exportPanelStroke.Parent = communityExportPanel
+
+local exportTitle = Instance.new("TextLabel")
+exportTitle.Size = UDim2.new(1, -20, 0, 28)
+exportTitle.Position = UDim2.new(0, 10, 0, 5)
+exportTitle.BackgroundTransparency = 1
+exportTitle.Text = "Export Morph JSON"
+exportTitle.TextColor3 = Color3.new(1, 1, 1)
+exportTitle.Font = Enum.Font.GothamBold
+exportTitle.TextSize = 15
+exportTitle.TextXAlignment = Enum.TextXAlignment.Left
+exportTitle.ZIndex = 41
+exportTitle.Parent = communityExportPanel
+
+local exportJsonBox = Instance.new("TextBox")
+exportJsonBox.Size = UDim2.new(1, -20, 1, -82)
+exportJsonBox.Position = UDim2.new(0, 10, 0, 38)
+exportJsonBox.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
+exportJsonBox.TextColor3 = Color3.new(1, 1, 1)
+exportJsonBox.PlaceholderText = "Your current morph JSON will appear here."
+exportJsonBox.Text = ""
+exportJsonBox.ClearTextOnFocus = false
+exportJsonBox.MultiLine = true
+exportJsonBox.TextWrapped = true
+exportJsonBox.TextXAlignment = Enum.TextXAlignment.Left
+exportJsonBox.TextYAlignment = Enum.TextYAlignment.Top
+exportJsonBox.Font = Enum.Font.Code
+exportJsonBox.TextSize = 11
+exportJsonBox.ZIndex = 41
+exportJsonBox.Parent = communityExportPanel
+
+local exportCopyButton = Instance.new("TextButton")
+exportCopyButton.Size = UDim2.new(0, 145, 0, 30)
+exportCopyButton.Position = UDim2.new(0, 10, 1, -36)
+exportCopyButton.BackgroundColor3 = Color3.fromRGB(80, 180, 255)
+exportCopyButton.TextColor3 = Color3.fromRGB(20, 20, 20)
+exportCopyButton.Font = Enum.Font.GothamBold
+exportCopyButton.TextSize = 11
+exportCopyButton.Text = "Copy JSON"
+exportCopyButton.ZIndex = 41
+exportCopyButton.Parent = communityExportPanel
+
+local exportCloseButton = Instance.new("TextButton")
+exportCloseButton.Size = UDim2.new(0, 80, 0, 30)
+exportCloseButton.Position = UDim2.new(1, -90, 1, -36)
+exportCloseButton.BackgroundColor3 = Color3.fromRGB(65, 65, 65)
+exportCloseButton.TextColor3 = Color3.new(1, 1, 1)
+exportCloseButton.Font = Enum.Font.GothamBold
+exportCloseButton.TextSize = 11
+exportCloseButton.Text = "Close"
+exportCloseButton.ZIndex = 41
+exportCloseButton.Parent = communityExportPanel
+exportCloseButton.Activated:Connect(function() communityExportPanel.Visible = false end)
+
+communityExportButton.Activated:Connect(function()
+    local exportEvent = controls:FindFirstChild("ExportCommunityMorph")
+    if exportEvent and exportEvent:IsA("BindableEvent") then
+        communityStatus.Text = "Preparing current morph JSON..."
+        exportEvent:Fire()
+    else
+        communityStatus.Text = "Unavatar core is missing the JSON export handler."
+    end
+end)
+
+exportCopyButton.Activated:Connect(function()
+    if exportJsonBox.Text == "" then return end
+    if type(setclipboard) == "function" then
+        local ok = pcall(setclipboard, exportJsonBox.Text)
+        if ok then
+            exportCopyButton.Text = "Copied!"
+            return
+        end
+    end
+    exportJsonBox:CaptureFocus()
+    exportJsonBox.CursorPosition = #exportJsonBox.Text + 1
+    exportCopyButton.Text = "Select and copy"
+end)
+
+local exportReady = controls:WaitForChild("CommunityMorphExportReady", 10)
+if exportReady then
+    exportReady.Event:Connect(function(json)
+        exportJsonBox.Text = tostring(json)
+        exportCopyButton.Text = "Copy JSON"
+        communityExportPanel.Visible = true
+        communityStatus.Text = "JSON ready. Copy it and submit it for review on Discord."
+    end)
+end
+
 local function clearCommunityRows()
     for _, child in ipairs(communityScroll:GetChildren()) do
         if child:IsA("Frame") then child:Destroy() end
