@@ -3782,14 +3782,59 @@ function run(Player)
 		return result
 	end
 
+	local allowedCommunityFunctions = {
+		BreastUVPhysics = true,
+		AreolaDecalCreate = true,
+		BreastPhysics = true,
+		ButtPhysics = true,
+		createSurfaceAppearance = true,
+	}
+
 	local function validCommunityMorph(morph)
-		if type(morph) ~= "table" then return false end
+		if type(morph) ~= "table" or type(morph.Limbs) ~= "table" then return false end
 		for _, section in ipairs({"Limbs", "Main", "Vaginas", "Breasts", "Butts"}) do
-			if morph[section] ~= nil and type(morph[section]) ~= "table" then
-				return false
-			end
+			if morph[section] ~= nil and type(morph[section]) ~= "table" then return false end
 		end
-		return type(morph.Limbs) == "table"
+
+		local foundPart = false
+		local function inspect(node, depth)
+			if type(node) ~= "table" or depth > 16 then return false end
+			if node.Instance ~= nil then
+				foundPart = true
+				if node.Instance ~= "Part" and node.Instance ~= "Mesh" then return false end
+				if type(node.Name) ~= "string" or #node.Name > 100 then return false end
+				if type(node.Parent) ~= "table" or type(node.Size) ~= "table" or type(node.Joint) ~= "table" then return false end
+				if type(node.Size.x) ~= "number" or type(node.Size.y) ~= "number" or type(node.Size.z) ~= "number" then return false end
+				if node.Size.x <= 0 or node.Size.y <= 0 or node.Size.z <= 0 then return false end
+				if type(node.Joint.CFrame) ~= "table" or type(node.Joint.CFrame1) ~= "table" then return false end
+				for _, frame in ipairs({node.Joint.CFrame, node.Joint.CFrame1}) do
+					if type(frame.Position) ~= "table" or type(frame.Rotation) ~= "table" then return false end
+					for _, axis in ipairs({"x", "y", "z"}) do
+						if type(frame.Position[axis]) ~= "number" or type(frame.Rotation[axis]) ~= "number" then return false end
+					end
+				end
+				local hooks = node.Function
+				if type(hooks) == "string" and not allowedCommunityFunctions[hooks] then return false end
+				if type(hooks) == "table" then
+					for key, hook in pairs(hooks) do
+						local name = type(key) == "number" and hook or key
+						if type(name) ~= "string" or not allowedCommunityFunctions[name] then return false end
+					end
+				elseif hooks ~= nil and type(hooks) ~= "string" then
+					return false
+				end
+				return true
+			end
+			for _, child in pairs(node) do
+				if type(child) == "table" and not inspect(child, depth + 1) then return false end
+			end
+			return true
+		end
+
+		for _, section in ipairs({"Limbs", "Main", "Vaginas", "Breasts", "Butts"}) do
+			if morph[section] ~= nil and not inspect(morph[section], 0) then return false end
+		end
+		return foundPart
 	end
 
 	-- The UI reads the active selection through a local BindableFunction.
