@@ -9,7 +9,7 @@
 ---
 
 ## 🆕 What's New in v2.2
-- 👥 **Player Detection System**: Removed the misleading client-created `UnavatarData` folder. No false shared-player registry is created.
+- 👥 **No Shared Player Registry**: Removed the misleading client-created `UnavatarData` folder.
 - 📖 **Improved Documentation**: Clarified client-only visibility and the limits of local scripts.
 - 🛡️ **Clarified Visibility**: Morphs are local to the client. This build does not synchronize morphs or detect other users running the script.
 
@@ -17,8 +17,8 @@
 
 ## ⚙️ How It Works
 - **The 1-Line Loader**: `game:HttpGet` simply downloads the raw text of the script from GitHub. `loadstring` executes that text locally on your device. No external server is required.
-- **Client-Sided Visibility**: Because this script is **100% client-sided**, all visual changes (meshes, scaling, physics) only happen on your screen. Other players will **not** see your morph unless they are also running this script. Roblox's security (FilteringEnabled) prevents local character modifications from syncing to the server.
-- **Player Detection**: The script creates no shared registry. A folder or ValueObject created by one client in Workspace is not replicated to other clients. Shared morph visibility requires a server-authorized RemoteEvent/RemoteFunction and server-side validation.
+- **Client-Sided Visibility**: All visual changes (meshes, scaling, physics) happen only on the current client. Other clients do not receive these changes, even if they run their own copy of the script.
+- **No Synchronization**: The script creates no shared registry. A folder or ValueObject created by one client in Workspace is not replicated to other clients. Shared morph visibility requires a server-authorized RemoteEvent/RemoteFunction and server-side validation.
 
 ---
 
@@ -58,9 +58,9 @@ Copy and paste this exact line into your Roblox executor (e.g., Delta, Fluxus) a
 | Key | Action | Description |
 | :---: | :--- | :--- |
 | **`C`** | Toggle Clothes | Toggles visibility of clothing/UV textures. |
-| **`P`** | Next Morph (All) | Cycles morph and applies to **everyone** (on this client only). |
+| **`P`** | Next Morph (All) | Cycles morph and applies it to every visible player character on this client. |
 | **`M`** | Next Morph (Local)| 🌟 Cycles morph and applies **ONLY to you**. |
-| **`B`** | Apply to All | Forces your current morph onto everyone (if they have the script). |
+| **`B`** | Apply to All | Applies your current morph to every visible player character on this client. |
 | **`]`** | Scale Up | Increases breast/butt scale by `0.1`. |
 | **`[`** | Scale Down | Decreases breast/butt scale by `0.1`. |
 | **`;`** | Breast Bounce + | Increases breast spring physics bounce. |
