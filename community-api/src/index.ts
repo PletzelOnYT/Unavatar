@@ -43,7 +43,7 @@ const approve=document.createElement("button");approve.textContent="Approve";app
 const reject=document.createElement("button");reject.className="reject";reject.textContent="Reject";reject.onclick=()=>moderate(s.id,"reject",card);card.append(reject);
 $("queue").append(card)}
 }catch(e){$("status").textContent="Error: "+e.message}}
-async function moderate(id,action,card){try{await api("/v1/admin/submissions/"+encodeURIComponent(id)+"/"+action,{method:"POST",body:"{}"});card.remove();$("status").textContent="Submission "+action+"d."}catch(e){$("status").textContent="Error: "+e.message}}
+async function moderate(id,action,card){try{await api("/v1/admin/submissions/"+encodeURIComponent(id)+"/"+action,{method:"POST",body:"{}"});card.remove();$("status").textContent=action==="approve"?"Submission approved.":"Submission rejected."}catch(e){$("status").textContent="Error: "+e.message}}
 $("load").onclick=load;
 </script></body></html>`;
 
@@ -175,12 +175,25 @@ export default {
       if (path === "/health" && request.method === "GET") return json({ ok: true, service: "unavatar-community-api", version: 1 });
 
       if (path === "/v1/morphs" && request.method === "GET") {
-        const limit = Math.min(30, Math.max(1, Number(url.searchParams.get("limit") || 20)));
+        const requestedLimit = Number(url.searchParams.get("limit") || 20);
+        const limit = Number.isFinite(requestedLimit) ? Math.min(30, Math.max(1, Math.floor(requestedLimit))) : 20;
         const before = cleanText(url.searchParams.get("before"), 40);
-        const result = before
-          ? await env.DB.prepare("SELECT id,name,author_name,description,created_at FROM morphs WHERE created_at < ? ORDER BY created_at DESC LIMIT ?").bind(before, limit).all()
-          : await env.DB.prepare("SELECT id,name,author_name,description,created_at FROM morphs ORDER BY created_at DESC LIMIT ?").bind(limit).all();
-        return json({ ok: true, morphs: result.results || [] });
+        const query = cleanText(url.searchParams.get("q"), 48);
+        const pattern = "%" + query + "%";
+        let result;
+        if (before && query) {
+          result = await env.DB.prepare("SELECT id,name,author_name,description,created_at FROM morphs WHERE created_at < ? AND (name LIKE ? OR author_name LIKE ?) ORDER BY created_at DESC LIMIT ?").bind(before, pattern, pattern, limit + 1).all();
+        } else if (before) {
+          result = await env.DB.prepare("SELECT id,name,author_name,description,created_at FROM morphs WHERE created_at < ? ORDER BY created_at DESC LIMIT ?").bind(before, limit + 1).all();
+        } else if (query) {
+          result = await env.DB.prepare("SELECT id,name,author_name,description,created_at FROM morphs WHERE name LIKE ? OR author_name LIKE ? ORDER BY created_at DESC LIMIT ?").bind(pattern, pattern, limit + 1).all();
+        } else {
+          result = await env.DB.prepare("SELECT id,name,author_name,description,created_at FROM morphs ORDER BY created_at DESC LIMIT ?").bind(limit + 1).all();
+        }
+        const rows = (result.results || []) as any[];
+        const hasMore = rows.length > limit;
+        const morphs = rows.slice(0, limit);
+        return json({ ok: true, morphs, nextBefore: hasMore && morphs.length ? morphs[morphs.length - 1].created_at : null });
       }
 
       const morphMatch = path.match(/^\/v1\/morphs\/([a-f0-9-]{20,64})$/i);
@@ -264,9 +277,11 @@ export default {
               .bind(id,row.name,row.author_name,row.description,objectKey,new Date().toISOString()),
             env.DB.prepare("UPDATE submissions SET status='approved',reviewed_at=datetime('now') WHERE id=?").bind(id),
           ]);
+          await env.MORPH_DATA.delete(row.object_key);
           await notify(env, "✅ Unavatar morph approved: **" + row.name + "**");
         } else {
           await env.DB.prepare("UPDATE submissions SET status='rejected',reviewed_at=datetime('now') WHERE id=?").bind(id).run();
+          await env.MORPH_DATA.delete(row.object_key);
           await notify(env, "❌ Unavatar morph rejected: **" + row.name + "**");
         }
         return json({ ok: true, status: action === "approve" ? "approved" : "rejected" });
@@ -314,7 +329,8 @@ export default {
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "Unexpected server error.";
       console.error("Unavatar API error:", cause);
-      return error(message, message.includes("too large") ? 413 : 400);
+      const isInputError = /Request body|Morph |A morph|Submission limit|Sync publish|Invalid actor|Unsupported enum|disallowed behavior|unsupported instance|forbidden key|too long|too many|nesting/i.test(message);
+      return error(isInputError ? message : "Internal server error.", message.includes("too large") ? 413 : isInputError ? 400 : 500);
     }
   },
 };
