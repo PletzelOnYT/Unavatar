@@ -2742,27 +2742,8 @@ function run(Player)
 			SelectedMorph = Function.PartListDefault().ClemonFemale
 		}
 	end
-	-- ✅ NEW: Shared morph data for other players to see
-	local UnavatarFolder = workspace:FindFirstChild("UnavatarData")
-	if not UnavatarFolder then
-		UnavatarFolder = Instance.new("Folder")
-		UnavatarFolder.Name = "UnavatarData"
-		UnavatarFolder.Parent = workspace
-	end
-
-	local PlayerMorphData = Instance.new("Folder")
-	PlayerMorphData.Name = Player.Name
-	PlayerMorphData.Parent = UnavatarFolder
-
-	local CurrentMorphValue = Instance.new("StringValue")
-	CurrentMorphValue.Name = "CurrentMorph"
-	CurrentMorphValue.Value = "ClemonFemale"
-	CurrentMorphValue.Parent = PlayerMorphData
-
-	local IsRunningValue = Instance.new("BoolValue")
-	IsRunningValue.Name = "IsRunning"
-	IsRunningValue.Value = true
-	IsRunningValue.Parent = PlayerMorphData
+	-- Morph state is local to this client. A client-created Workspace folder
+	-- cannot replicate selections to other clients or act as a shared registry.
 	local PlayerData = {
 		[Player.Name] = Function.PlayerDataDefault()
 	}
@@ -2970,6 +2951,10 @@ function run(Player)
 	end
 
 	function Function.SpringCreate(Object, Base, Target, Velocity, Speed, Damper, PositionOffset, Position, RotationOffset, Rotation, Data , Scale)
+		if not Spring then
+			warn("Unavatar: Spring dependency unavailable; spring physics is disabled.")
+			return
+		end
 		local Weld = Object:FindFirstChildOfClass("Motor6D")
 		local CF = Weld.C0
 		local CF1 = Weld.C1
@@ -3532,23 +3517,24 @@ function run(Player)
 				v:Destroy()
 			end
 		end
-		for i,v in pairs(Character.PrimaryPart:GetChildren()) do
-			if v:IsA("Clothing") then
-				v.Parent = Character
+		local primaryPart = Character.PrimaryPart
+		if primaryPart then
+			for _, child in ipairs(primaryPart:GetChildren()) do
+				if child:IsA("Clothing") then child.Parent = Character end
 			end
 		end
 	end
 
 	function Function.CharacterExecute(Character, Data)
+		if not Character or not Character.Parent then return end
+		local Humanoid = Character:FindFirstChildOfClass("Humanoid")
+		if not Humanoid then return end
+		Function.PlayerDataAdd(Data)
 		task.spawn(function()
-			if Character then
-				Function.PlayerDataAdd(Data)
+			if Character and Character.Parent then
 				Function.CharacterReset(Character,Data)
 
 				local DataConfig = PlayerData[Data]
-
-				local Humanoid = Character:FindFirstChildOfClass("Humanoid")
-				
 
 				local Extra = {
 					Shirt = Character:FindFirstChildOfClass("Shirt"),
@@ -3842,142 +3828,165 @@ function run(Player)
 
 
 
-	local currentMorph = 1
-	game:GetService("UserInputService").InputBegan:Connect(function(input,gpe)
-		if not gpe then
-			if input.KeyCode == Enum.KeyCode.C then
-				PlayerData[Player.Name].UVToggle = not PlayerData[Player.Name].UVToggle
-				Function.CharacterExecute(Player.Character, Player.Name)
-				warn("Toggled UV")
-			end
-			if input.KeyCode == Enum.KeyCode.RightBracket then
-				PlayerData[Player.Name].BreastsScale = PlayerData[Player.Name].BreastsScale+ 0.1
-				warn("Breasts set to "..	PlayerData[Player.Name].BreastsScale)
-				PlayerData[Player.Name].ButtsScale = PlayerData[Player.Name].ButtsScale+ 0.1
-				warn("Butts set to "..	PlayerData[Player.Name].ButtsScale)
-				Function.CharacterExecute(Player.Character, Player.Name)
-			end
-			if input.KeyCode == Enum.KeyCode.LeftBracket then
-				PlayerData[Player.Name].BreastsScale = PlayerData[Player.Name].BreastsScale- 0.1
-				warn("Breasts set to "..	PlayerData[Player.Name].BreastsScale)
-				PlayerData[Player.Name].ButtsScale = PlayerData[Player.Name].ButtsScale- 0.1
-				warn("Butts set to "..	PlayerData[Player.Name].ButtsScale)
-				Function.CharacterExecute(Player.Character, Player.Name)
-			end
-			if input.KeyCode == Enum.KeyCode.B then
-				for i,v in pairs(Players:GetPlayers()) do
-					Function.CharacterExecute(v.Character,v.Name)
-				end
-			end
-			if input.KeyCode == Enum.KeyCode.P then
-				local partList = Function.PartListDefault()
-				local keys = {}
-				for k in pairs(partList) do
-					table.insert(keys, k)
-				end
-				currentMorph+=1
-				if currentMorph > #keys then currentMorph = 1 end
-				
-				local morph = keys[currentMorph]
-				for _, player in ipairs(Players:GetPlayers()) do
-					task.spawn(function()
-						PlayerData[player.Name]["SelectedMorph"] = Function.PartListDefault()[morph]
-						Function.CharacterExecute(player.Character, player.Name)
-						CurrentMorphValue.Value = morph
-						warn("Morph changed to " ..morph)
-						
-					end)
-				end
-			end
-																	
-						-- ✅ NEW: Morph ONLY the local player
-			if input.KeyCode == Enum.KeyCode.M then
-				local partList = Function.PartListDefault()
-				local keys = {}
-				for k in pairs(partList) do
-					table.insert(keys, k)
-				end
-				currentMorph += 1
-				if currentMorph > #keys then currentMorph = 1 end
-				
-				local morph = keys[currentMorph]
-				task.spawn(function()
-					PlayerData[Player.Name]["SelectedMorph"] = Function.PartListDefault()[morph]
-					Function.CharacterExecute(Player.Character, Player.Name)
-					CurrentMorphValue.Value = morph -- ✅ Added this so shared data updates!
-					warn("[LOCAL ONLY] Morph changed to " .. morph)
-				end)
-			end
-																	-- ✅ NEW: Bounce Physics Controls
-			if input.KeyCode == Enum.KeyCode.Semicolon then
-				PlayerData[Player.Name].BreastsBounce = PlayerData[Player.Name].BreastsBounce + 0.2
-				warn("Breasts Bounce set to ".. PlayerData[Player.Name].BreastsBounce)
-				Function.CharacterExecute(Player.Character, Player.Name)
-			end
-			if input.KeyCode == Enum.KeyCode.Quote then
-				PlayerData[Player.Name].BreastsBounce = math.max(0.2, PlayerData[Player.Name].BreastsBounce - 0.2)
-				warn("Breasts Bounce set to ".. PlayerData[Player.Name].BreastsBounce)
-				Function.CharacterExecute(Player.Character, Player.Name)
-			end
-			if input.KeyCode == Enum.KeyCode.Period then
-				PlayerData[Player.Name].ButtsBounce = PlayerData[Player.Name].ButtsBounce + 0.2
-				warn("Butts Bounce set to ".. PlayerData[Player.Name].ButtsBounce)
-				Function.CharacterExecute(Player.Character, Player.Name)
-			end
-			if input.KeyCode == Enum.KeyCode.Slash then
-				PlayerData[Player.Name].ButtsBounce = math.max(0.2, PlayerData[Player.Name].ButtsBounce - 0.2)
-				warn("Butts Bounce set to ".. PlayerData[Player.Name].ButtsBounce)
-				Function.CharacterExecute(Player.Character, Player.Name)
-			end
-			if input.KeyCode == Enum.KeyCode.Equals then
-				local playerMouse = Player:GetMouse()
-				local highlight = Instance.new("Highlight")
-				local lastModel = nil 
+	-- UI/core communication uses local BindableEvents, not replicated values.
+	local PlayerGui = Player:WaitForChild("PlayerGui")
+	local ControlsFolder = PlayerGui:FindFirstChild("UnavatarLocalControls")
+	if not ControlsFolder then
+		ControlsFolder = Instance.new("Folder")
+		ControlsFolder.Name = "UnavatarLocalControls"
+		ControlsFolder.Parent = PlayerGui
+	end
 
-				local function updateHighlight()
-					local target = playerMouse.Target
-					local model = target and target:FindFirstAncestorOfClass("Model")
-					if model ~= lastModel then
-						lastModel = model
-						highlight.Parent = nil 
-						if model and model:FindFirstChildOfClass("Humanoid") then
-							highlight.Parent = model
-						end
+	local controlNames = {"ToggleClothes","NextMorphAll","NextMorphLocal","ApplyToAll","ScaleUp","ScaleDown","BreastBounceUp","BreastBounceDown","ButtBounceUp","ButtBounceDown"}
+	local controlEvents = {}
+	for _, name in ipairs(controlNames) do
+		local event = ControlsFolder:FindFirstChild(name)
+		if not event then
+			event = Instance.new("BindableEvent")
+			event.Name = name
+			event.Parent = ControlsFolder
+		end
+		controlEvents[name] = event
+	end
+
+	local morphKeys = {}
+	for name in pairs(Function.PartListDefault()) do table.insert(morphKeys, name) end
+	table.sort(morphKeys)
+	local currentMorphIndex = table.find(morphKeys, "ClemonFemale") or 1
+
+	local function applyMorphToPlayer(targetPlayer, morphName)
+		if not targetPlayer or not targetPlayer.Character then return end
+		local morphData = Function.PartListDefault()[morphName]
+		if not morphData then warn("Unavatar: Unknown morph: " .. tostring(morphName)); return end
+		Function.PlayerDataAdd(targetPlayer.Name)
+		PlayerData[targetPlayer.Name].SelectedMorph = morphData
+		Function.CharacterExecute(targetPlayer.Character, targetPlayer.Name)
+	end
+
+	local function cycleMorph(targetPlayers)
+		if #morphKeys == 0 then return end
+		currentMorphIndex = (currentMorphIndex % #morphKeys) + 1
+		local morphName = morphKeys[currentMorphIndex]
+		for _, targetPlayer in ipairs(targetPlayers) do applyMorphToPlayer(targetPlayer, morphName) end
+		warn("Unavatar: selected " .. morphName .. " (local view only)")
+	end
+
+	local function handleAction(action)
+		local data = PlayerData[Player.Name]
+		if not data then return end
+		if action == "ToggleClothes" then
+			data.UVToggle = not data.UVToggle
+			Function.CharacterExecute(Player.Character, Player.Name)
+		elseif action == "NextMorphAll" then
+			cycleMorph(Players:GetPlayers())
+		elseif action == "NextMorphLocal" then
+			cycleMorph({Player})
+		elseif action == "ApplyToAll" then
+			local morphName = morphKeys[currentMorphIndex] or "ClemonFemale"
+			for _, targetPlayer in ipairs(Players:GetPlayers()) do applyMorphToPlayer(targetPlayer, morphName) end
+		elseif action == "ScaleUp" then
+			data.BreastsScale = math.clamp(data.BreastsScale + 0.1, 0.1, 5)
+			data.ButtsScale = math.clamp(data.ButtsScale + 0.1, 0.1, 5)
+			Function.CharacterExecute(Player.Character, Player.Name)
+		elseif action == "ScaleDown" then
+			data.BreastsScale = math.clamp(data.BreastsScale - 0.1, 0.1, 5)
+			data.ButtsScale = math.clamp(data.ButtsScale - 0.1, 0.1, 5)
+			Function.CharacterExecute(Player.Character, Player.Name)
+		elseif action == "BreastBounceUp" then
+			data.BreastsBounce += 0.2
+			Function.CharacterExecute(Player.Character, Player.Name)
+		elseif action == "BreastBounceDown" then
+			data.BreastsBounce = math.max(0.2, data.BreastsBounce - 0.2)
+			Function.CharacterExecute(Player.Character, Player.Name)
+		elseif action == "ButtBounceUp" then
+			data.ButtsBounce += 0.2
+			Function.CharacterExecute(Player.Character, Player.Name)
+		elseif action == "ButtBounceDown" then
+			data.ButtsBounce = math.max(0.2, data.ButtsBounce - 0.2)
+			Function.CharacterExecute(Player.Character, Player.Name)
+		end
+	end
+
+	for actionName, event in pairs(controlEvents) do
+		event.Event:Connect(function() handleAction(actionName) end)
+	end
+
+	local UserInputService = game:GetService("UserInputService")
+	local keyToAction = {
+		[Enum.KeyCode.C]="ToggleClothes",[Enum.KeyCode.P]="NextMorphAll",[Enum.KeyCode.M]="NextMorphLocal",
+		[Enum.KeyCode.B]="ApplyToAll",[Enum.KeyCode.RightBracket]="ScaleUp",[Enum.KeyCode.LeftBracket]="ScaleDown",
+		[Enum.KeyCode.Semicolon]="BreastBounceUp",[Enum.KeyCode.Quote]="BreastBounceDown",
+		[Enum.KeyCode.Period]="ButtBounceUp",[Enum.KeyCode.Slash]="ButtBounceDown",
+	}
+	local inputConnection = UserInputService.InputBegan:Connect(function(input, processed)
+		if processed then return end
+		local action = keyToAction[input.KeyCode]
+		if action then handleAction(action) end
+	end)
+
+	local renderConnection = RunService.RenderStepped:Connect(function()
+		for _, dataList in pairs(PlayerData) do
+			for part, property in pairs(dataList.CurrentPartList.RealtimeUpdateList.Mesh) do
+				if not part or not part.Parent or not property.Base or not property.Base.Parent then
+					dataList.CurrentPartList.RealtimeUpdateList.Mesh[part] = nil
+					continue
+				end
+				local base = property.Base
+				local x, y, z = Function.MultiplyCalculate(base.Size, BodyPartSize[base.Name] or base.Size)
+				local c0, c1, weld = property.CFrame, property.CFrame1, property.Weld
+				if weld and weld.Parent then
+					local scaled0 = CFrame.new(c0.Position.X*x,c0.Position.Y*y,c0.Position.Z*z) * c0.Rotation
+					local scaled1 = CFrame.new(c1.Position.X*x,c1.Position.Y*y,c1.Position.Z*z) * c1.Rotation
+					if dataList.CurrentPartList.BodyPartPhysics[part] == nil then
+						part.Size = Vector3.new(property.Size.x*x,property.Size.y*y,property.Size.z*z)
+						weld.C0, weld.C1 = scaled0, scaled1
+					else
+						dataList.CurrentPartList.BodyPartPhysics[part].CF = scaled0
+						dataList.CurrentPartList.BodyPartPhysics[part].CF1 = scaled1
 					end
 				end
-
-				local updateConn = RunService.RenderStepped:Connect(updateHighlight)
-				local clickConn = nil
-				clickConn = playerMouse.Button1Down:Connect(function()
-					local selectedCharacter = highlight.Parent 
-					if selectedCharacter then
-						Function.CharacterExecute(selectedCharacter, selectedCharacter.Name)
-					end
-					updateConn:Disconnect() 
-					clickConn:Disconnect()
-					highlight:Destroy() 
-				end)
 			end
-
-
 		end
 	end)
 
-	local TextChatService = game:GetService("TextChatService")
-	TextChatService.MessageReceived:Connect(function(TextChatMessage)
-		local Player = TextChatMessage.TextSource
-		local Command = TextChatMessage.Text
-		Command = string.split(Command, " ")
-		if Command[1] == "/execute" then
-			Function.CharacterExecute(workspace:FindFirstChild(Command[2]),Command[2])
+	local physicsConnection = RunService.Stepped:Connect(function(_, deltaTime)
+		for _, dataList in pairs(PlayerData) do
+			for part, property in pairs(dataList.CurrentPartList.BodyPartPhysics) do
+				if not part or not part.Parent or not property.Base or not property.Base.Parent then
+					dataList.CurrentPartList.BodyPartPhysics[part] = nil
+					continue
+				end
+				local camera = workspace.CurrentCamera
+				if not camera or (camera.CFrame.Position-property.Base.Position).Magnitude >= 300 then continue end
+				local _, onScreen = camera:WorldToScreenPoint(property.Base.Position)
+				if not onScreen or not property.Spring then continue end
+				local current = property.Base.CFrame
+				local origin = property.OriginCFrame or current
+				local distance = origin.Position-current.Position
+				local lookDistance = origin.LookVector-current.LookVector
+				property.Spring:TimeSkip(deltaTime)
+				property.Spring:Impulse(distance+Vector3.new(lookDistance.X,lookDistance.Y,0),0,0)
+				local velocity = property.Spring.Velocity
+				local pos, rot = {X=0,Y=0,Z=0},{X=0,Y=0,Z=0}
+				for axis, source in pairs(property.PositionOffset or {}) do pos[axis]=(property.Position[source] or 0)*velocity[source]*PositionPhysicsMultiply end
+				for axis, source in pairs(property.RotationOffset or {}) do rot[axis]=math.rad((property.Rotation[source] or 0)*velocity[source])*RotationPhysicsMultiply end
+				local weld = property.Weld
+				if weld and weld.Parent then
+					weld.C0 = property.CF * CFrame.new(pos.X,pos.Y,pos.Z) * CFrame.Angles(rot.X,rot.Y,-rot.Z)
+				end
+				property.OriginCFrame = current
+			end
 		end
 	end)
-	-- ✅ NEW: Clean up shared data when player leaves
-	Players.PlayerRemoving:Connect(function(removedPlayer)
-		if UnavatarFolder:FindFirstChild(removedPlayer.Name) then
-			UnavatarFolder[removedPlayer.Name]:Destroy()
+
+	Player.AncestryChanged:Connect(function(_, parent)
+		if parent == nil then
+			inputConnection:Disconnect()
+			renderConnection:Disconnect()
+			physicsConnection:Disconnect()
 		end
 	end)
+
 end
 
 task.wait(1)
