@@ -1,5 +1,5 @@
 -- 1. Load the Unavatar repository script
-loadstring(game:HttpGet("https://raw.githubusercontent.com/PletzelOnYT/Unavatar/feature/manual-chat-morph-poc/ClemonRC.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/PletzelOnYT/Unavatar/main/ClemonRC.lua"))()
 
 -- 2. UI Setup
 local player = game.Players.LocalPlayer
