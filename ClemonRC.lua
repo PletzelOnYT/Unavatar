@@ -2715,6 +2715,8 @@ function run(Player)
 			PartList = Function.PartListDefault(),
 			BreastsScale = 1,
 			ButtsScale = 1,
+			BreastsBounce = 1, -- ✅ NEW: Physics bounce multiplier
+			ButtsBounce = 1,   -- ✅ NEW: Physics bounce multiplier
 			BodyPartPhysics = true,
 			CurrentPartList = {
 				Organ = {},
@@ -3025,8 +3027,8 @@ function run(Player)
 					Torso, 
 					Vector3.new(1,1,1) * 5, 
 					Vector3.new(0,0,0), 
-					10, 
-					0.2, 
+					10 / PlayerData[Data].BreastsBounce, 
+					0.2 / PlayerData[Data].BreastsBounce, 
 					{
 						X = "Y",
 						Y = "Z",
@@ -3075,8 +3077,8 @@ function run(Player)
 					Torso, 
 					Vector3.new(1,1,1) * 3.2, 
 					Vector3.new(0,0,0), 
-					7.5, 
-					0.35, 
+					7.5 / PlayerData[Data].BreastsBounce, 
+					0.35 / PlayerData[Data].BreastsBounce,  
 					{
 						X = "Y",
 						Y = "Z",
@@ -3126,8 +3128,8 @@ function run(Player)
 					Torso, 
 					Vector3.new(1,1,1) * 5, 
 					Vector3.new(0,0,0), 
-					15, 
-					0.065, 
+					15 / PlayerData[Data].ButtsBounce, 
+					0.065 / PlayerData[Data].ButtsBounce, 
 					{
 						X = "X",
 						Y = "Y",
@@ -3882,6 +3884,27 @@ function run(Player)
 					Function.CharacterExecute(Player.Character, Player.Name)
 					warn("[LOCAL ONLY] Morph changed to " .. morph)
 				end)
+			end
+																	-- ✅ NEW: Bounce Physics Controls
+			if input.KeyCode == Enum.KeyCode.Semicolon then
+				PlayerData[Player.Name].BreastsBounce = PlayerData[Player.Name].BreastsBounce + 0.2
+				warn("Breasts Bounce set to ".. PlayerData[Player.Name].BreastsBounce)
+				Function.CharacterExecute(Player.Character, Player.Name)
+			end
+			if input.KeyCode == Enum.KeyCode.Quote then
+				PlayerData[Player.Name].BreastsBounce = math.max(0.2, PlayerData[Player.Name].BreastsBounce - 0.2)
+				warn("Breasts Bounce set to ".. PlayerData[Player.Name].BreastsBounce)
+				Function.CharacterExecute(Player.Character, Player.Name)
+			end
+			if input.KeyCode == Enum.KeyCode.Period then
+				PlayerData[Player.Name].ButtsBounce = PlayerData[Player.Name].ButtsBounce + 0.2
+				warn("Butts Bounce set to ".. PlayerData[Player.Name].ButtsBounce)
+				Function.CharacterExecute(Player.Character, Player.Name)
+			end
+			if input.KeyCode == Enum.KeyCode.Slash then
+				PlayerData[Player.Name].ButtsBounce = math.max(0.2, PlayerData[Player.Name].ButtsBounce - 0.2)
+				warn("Butts Bounce set to ".. PlayerData[Player.Name].ButtsBounce)
+				Function.CharacterExecute(Player.Character, Player.Name)
 			end
 			if input.KeyCode == Enum.KeyCode.Equals then
 				local playerMouse = Player:GetMouse()
