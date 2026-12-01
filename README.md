@@ -17,10 +17,14 @@
 
 ## ⚙️ How It Works
 - **The 1-Line Loader**: `game:HttpGet` simply downloads the raw text of the script from GitHub. `loadstring` executes that text locally on your device. No external server is required.
-- **Client-Sided Visibility**: All visual changes (meshes, scaling, physics) happen only on the current client. Other clients do not receive these changes, even if they run their own copy of the script.
-- **No Synchronization**: The script creates no shared registry. A folder or ValueObject created by one client in Workspace is not replicated to other clients. Shared morph visibility requires a server-authorized RemoteEvent/RemoteFunction and server-side validation.
+- **Local Morphing**: The original morph system still applies visual changes locally.
+- **Optional Avatar Sync**: When enabled, Unavatar sends a bounded morph snapshot to a temporary Cloudflare relay. Other compatible clients in the same Roblox server independently render it. This is visual client-side syncing, not Roblox server replication.
 
 ---
+
+## 🌐 Optional Avatar Sync
+
+The original morph controls and local workflow are unchanged. To enable cross-client visual syncing, deploy the lightweight Worker in `avatar-sync-worker/`, set `API_BASE` in `AvatarSyncClient.lua`, and enable **Avatar Sync** from the existing Unavatar menu. Each receiving client renders the remote morph locally. This is not Roblox server replication, and Cloudflare Free has daily request limits.
 
 ## 🙌 Credits & Origins
 This project is a major overhaul of the original **[clemon_roclothes](https://github.com/clemonlang/clemon_roclothes)** by **[@clemonlang](https://github.com/clemonlang)**. Huge thanks to the original creator for laying the groundwork for client-sided morphing, UV toggling, and spring physics.
@@ -48,7 +52,7 @@ This project is a major overhaul of the original **[clemon_roclothes](https://gi
 
 Copy and paste this exact line into your Roblox executor (e.g., Delta, Fluxus) and execute:
 
-`loadstring(game:HttpGet("https://raw.githubusercontent.com/PletzelOnYT/Unavatar/chatgpt/local-only-repair/UnavatarUI.lua"))()`
+`loadstring(game:HttpGet("https://raw.githubusercontent.com/PletzelOnYT/Unavatar/feature/avatar-sync-only/UnavatarUI.lua"))()`
 
 **Using the UI:** A "U" button will appear in the bottom-right. Click to expand, click buttons to trigger actions, and drag the "U" to move the menu.
 
@@ -71,7 +75,7 @@ Copy and paste this exact line into your Roblox executor (e.g., Delta, Fluxus) a
 ---
 
 ## ⚠️ Disclaimer
-- This script is **100% client-sided**. 
+- Morph rendering remains client-sided. Optional Avatar Sync uses a Cloudflare Worker relay; it does not create authoritative Roblox replication. 
 - Use responsibly. Do not use it to harass others or violate game Terms of Service.
 - The creator is not responsible for any account actions taken by Roblox moderation.
 
@@ -83,7 +87,7 @@ Copy and paste this exact line into your Roblox executor (e.g., Delta, Fluxus) a
 
 - This is an experimental client-only review branch, not a verified release.
 - UI buttons call local BindableEvent controls directly; they do not simulate keyboard input.
-- “Next Morph (All)” and “Apply to All” only change character visuals on this client. They do not change other players' own screens.
+- “Next Morph (All)” and “Apply to All” still change character visuals locally. Avatar Sync separately shares your own active morph with compatible Unavatar clients.
 - Mesh loading, external Spring loading, and some asset operations depend on executor permissions and asset availability.
-- No Roblox Studio or Delta runtime test has been performed. Test in a private place and inspect Output for warnings before relying on it.
+- Avatar Sync requires deploying the Worker in `avatar-sync-worker/` and setting `API_BASE` in `AvatarSyncClient.lua`. No Roblox Studio, Delta, or two-client runtime test has been performed. Test in a private place and inspect Output before relying on it.
 - Do not copy this branch into main until the review and runtime testing are complete.
