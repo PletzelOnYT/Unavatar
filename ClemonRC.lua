@@ -3804,8 +3804,19 @@ function run(Player)
 				if node.Instance ~= "Part" and node.Instance ~= "Mesh" then return false end
 				if type(node.Name) ~= "string" or #node.Name > 100 then return false end
 				if type(node.Parent) ~= "table" or type(node.Size) ~= "table" or type(node.Joint) ~= "table" then return false end
+				for _, parentName in ipairs(node.Parent) do
+					if type(parentName) ~= "string" or #parentName > 100 then return false end
+				end
 				if type(node.Size.x) ~= "number" or type(node.Size.y) ~= "number" or type(node.Size.z) ~= "number" then return false end
-				if node.Size.x <= 0 or node.Size.y <= 0 or node.Size.z <= 0 then return false end
+				if node.Size.x <= 0 or node.Size.y <= 0 or node.Size.z <= 0 or node.Size.x > 1000 or node.Size.y > 1000 or node.Size.z > 1000 then return false end
+				if type(node.Transparency) ~= "number" or node.Transparency < 0 or node.Transparency > 1 then return false end
+				if node.Material ~= nil and typeof(node.Material) ~= "EnumItem" then return false end
+				if node.Color ~= nil and node.Color ~= "Base" and type(node.Color) ~= "number" then return false end
+				if node.Instance == "Mesh" and (type(node.MeshId) ~= "string" or #node.MeshId > 256) then return false end
+				if node.Mesh ~= nil then
+					if type(node.Mesh) ~= "table" or type(node.Mesh.Scale) ~= "table" then return false end
+					if typeof(node.Mesh.MeshType) ~= "EnumItem" then return false end
+				end
 				if type(node.Joint.CFrame) ~= "table" or type(node.Joint.CFrame1) ~= "table" then return false end
 				for _, frame in ipairs({node.Joint.CFrame, node.Joint.CFrame1}) do
 					if type(frame.Position) ~= "table" or type(frame.Rotation) ~= "table" then return false end
