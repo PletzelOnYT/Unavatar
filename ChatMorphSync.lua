@@ -157,6 +157,7 @@ local function lzwDecompress(input: string): string?
 	local accumulator, bits, position = 0, 0, 5
 	local previous
 	local output = {}
+	local outputLength = 0
 	for _ = 1, count do
 		while bits < 12 do
 			if position > #input then return nil end
@@ -174,6 +175,8 @@ local function lzwDecompress(input: string): string?
 			entry = previous .. string.sub(previous, 1, 1)
 		end
 		if not entry then return nil end
+		outputLength += #entry
+		if outputLength > MAX_JSON_BYTES then return nil end
 		output[#output + 1] = entry
 		if previous and nextCode < 4096 then
 			dictionary[nextCode] = previous .. string.sub(entry, 1, 1)
