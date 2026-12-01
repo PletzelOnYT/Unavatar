@@ -4,6 +4,7 @@ local Function = {}
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
 
 
 function run(Player)
@@ -3736,7 +3737,7 @@ function run(Player)
 		ControlsFolder.Parent = PlayerGui
 	end
 
-	local controlNames = {"ToggleClothes","NextMorphAll","NextMorphLocal","ApplyToAll","ScaleUp","ScaleDown","BreastBounceUp","BreastBounceDown","ButtBounceUp","ButtBounceDown"}
+	local controlNames = {"ToggleClothes","NextMorphAll","NextMorphLocal","ApplyToAll","ScaleUp","ScaleDown","BreastBounceUp","BreastBounceDown","ButtBounceUp","ButtBounceDown","ApplyCommunityMorph"}
 	local controlEvents = {}
 	for _, name in ipairs(controlNames) do
 		local event = ControlsFolder:FindFirstChild(name)
@@ -3746,6 +3747,65 @@ function run(Player)
 			event.Parent = ControlsFolder
 		end
 		controlEvents[name] = event
+	end
+
+
+	-- Community morph data is data-only. Convert only explicitly allowed EnumItem strings.
+	local function decodeCommunityValue(value, depth)
+		depth = depth or 0
+		if depth > 20 then error("Community morph nesting is too deep") end
+		if type(value) == "string" then
+			local enumType, enumName = value:match("^Enum%.([%w_]+)%.([%w_]+)$")
+			if enumType then
+				local allowed = {
+					Material = true, PartType = true, MeshType = true, NormalId = true,
+				}
+				if not allowed[enumType] or not Enum[enumType][enumName] then
+					error("Unsupported community enum: " .. value)
+				end
+				return Enum[enumType][enumName]
+			end
+			return value
+		elseif type(value) ~= "table" then
+			return value
+		end
+		local result = {}
+		for key, child in pairs(value) do
+			if type(key) ~= "string" and type(key) ~= "number" then
+				error("Unsupported community morph key")
+			end
+			if key == "__proto__" or key == "constructor" or key == "prototype" then
+				error("Forbidden community morph key")
+			end
+			result[key] = decodeCommunityValue(child, depth + 1)
+		end
+		return result
+	end
+
+	local function validCommunityMorph(morph)
+		if type(morph) ~= "table" then return false end
+		for _, section in ipairs({"Limbs", "Main", "Vaginas", "Breasts", "Butts"}) do
+			if morph[section] ~= nil and type(morph[section]) ~= "table" then
+				return false
+			end
+		end
+		return type(morph.Limbs) == "table"
+	end
+
+	-- The UI reads the active selection through a local BindableFunction.
+	local getMorphFunction = ControlsFolder:FindFirstChild("GetCurrentMorph")
+	if getMorphFunction and not getMorphFunction:IsA("BindableFunction") then
+		getMorphFunction:Destroy()
+		getMorphFunction = nil
+	end
+	if not getMorphFunction then
+		getMorphFunction = Instance.new("BindableFunction")
+		getMorphFunction.Name = "GetCurrentMorph"
+		getMorphFunction.Parent = ControlsFolder
+	end
+	getMorphFunction.OnInvoke = function()
+		local current = PlayerData[Player.Name]
+		return current and current.SelectedMorph or nil
 	end
 
 	local morphKeys = {}
@@ -3771,7 +3831,7 @@ function run(Player)
 		warn("Unavatar: selected " .. morphName .. " (local view only)")
 	end
 
-	local function handleAction(action)
+	local function handleAction(action, targetUserId, communityMorph)
 		local data = PlayerData[Player.Name]
 		if not data then return end
 		if action == "ToggleClothes" then
@@ -3784,6 +3844,24 @@ function run(Player)
 		elseif action == "ApplyToAll" then
 			local morphName = morphKeys[currentMorphIndex] or "ClemonFemale"
 			for _, targetPlayer in ipairs(Players:GetPlayers()) do applyMorphToPlayer(targetPlayer, morphName) end
+		elseif action == "ApplyCommunityMorph" then
+			local targetPlayer = Players:GetPlayerByUserId(tonumber(targetUserId) or -1)
+			if not targetPlayer or not targetPlayer.Character then return end
+			if communityMorph == nil then
+				if PlayerData[targetPlayer.Name] then
+					Function.CharacterReset(targetPlayer.Character, targetPlayer.Name)
+					PlayerData[targetPlayer.Name] = nil
+				end
+				return
+			end
+			local ok, decoded = pcall(decodeCommunityValue, communityMorph)
+			if not ok or not validCommunityMorph(decoded) then
+				warn("Unavatar: rejected invalid community morph data")
+				return
+			end
+			Function.PlayerDataAdd(targetPlayer.Name)
+			PlayerData[targetPlayer.Name].SelectedMorph = decoded
+			Function.CharacterExecute(targetPlayer.Character, targetPlayer.Name)
 		elseif action == "ScaleUp" then
 			data.BreastsScale = math.clamp(data.BreastsScale + 0.1, 0.1, 5)
 			data.ButtsScale = math.clamp(data.ButtsScale + 0.1, 0.1, 5)
@@ -3809,7 +3887,7 @@ function run(Player)
 
 	local controlConnections = {}
 	for actionName, event in pairs(controlEvents) do
-		table.insert(controlConnections, event.Event:Connect(function() handleAction(actionName) end))
+		table.insert(controlConnections, event.Event:Connect(function(...) handleAction(actionName, ...) end))
 	end
 
 	local UserInputService = game:GetService("UserInputService")
