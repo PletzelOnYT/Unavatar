@@ -69,6 +69,18 @@ function validateTree(root: unknown, maxBytes: number): void {
       for (const key of keys) {
         if (key === "__proto__" || key === "prototype" || key === "constructor") throw new Error("Morph contains a forbidden key.");
         if (key.length > 128) throw new Error("Morph key is too long.");
+        if (key === "Function") {
+          const allowed = new Set(["BreastUVPhysics", "AreolaDecalCreate", "BreastPhysics", "ButtPhysics", "createSurfaceAppearance"]);
+          const fn = value[key];
+          if (typeof fn === "string" && !allowed.has(fn)) throw new Error("Morph contains a disallowed behavior hook.");
+          if (fn && typeof fn === "object") {
+            for (const [fnKey, fnValue] of Object.entries(fn)) {
+              const name = /^\d+$/.test(fnKey) ? fnValue : fnKey;
+              if (typeof name !== "string" || !allowed.has(name)) throw new Error("Morph contains a disallowed behavior hook.");
+            }
+          }
+        }
+        if (key === "Instance" && value[key] !== "Part" && value[key] !== "Mesh" && value[key] !== "Model") throw new Error("Morph contains an unsupported instance type.");
         visit(value[key], depth + 1);
       }
       return;
@@ -169,15 +181,18 @@ export default {
         const recent = await env.DB.prepare(
           "SELECT COUNT(*) AS count FROM submissions WHERE actor_hash=? AND created_at > datetime('now','-1 hour')"
         ).bind(actorHash).first<{count:number}>();
-        if ((recent?.count || 0) >= 5) return error("Submission limit reached. Try again later.", 429);
+        const recentIp = await env.DB.prepare(
+          "SELECT COUNT(*) AS count FROM submissions WHERE ip_hash=? AND created_at > datetime('now','-1 hour')"
+        ).bind(ipHash).first<{count:number}>();
+        if ((recent?.count || 0) >= 5 || (recentIp?.count || 0) >= 10) return error("Submission limit reached. Try again later.", 429);
         const id = crypto.randomUUID();
         const createdAt = new Date().toISOString();
         const objectKey = "submissions/" + id + ".json";
         await env.MORPH_DATA.put(objectKey, JSON.stringify(body.data), { httpMetadata: { contentType: "application/json" } });
         try {
           await env.DB.prepare(
-            "INSERT INTO submissions (id,name,author_name,description,object_key,actor_hash,status,created_at) VALUES (?,?,?,?,?,?,'pending',?)"
-          ).bind(id, name, authorName, description, objectKey, actorHash, createdAt).run();
+            "INSERT INTO submissions (id,name,author_name,description,object_key,actor_hash,ip_hash,status,created_at) VALUES (?,?,?,?,?,?,?,'pending',?)"
+          ).bind(id, name, authorName, description, objectKey, actorHash, ipHash, createdAt).run();
         } catch (cause) {
           await env.MORPH_DATA.delete(objectKey);
           throw cause;
@@ -271,9 +286,13 @@ export class ServerSyncRoom {
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     if (request.method === "POST" && url.pathname === "/publish") {
-      const body = await request.json<any>();
+      const body = await request.json() as any;
       const actorId = cleanText(body?.actorId, 80);
       if (!actorId) return error("Invalid actor ID.");
+      const existing = await this.state.storage.get<any>("player:" + actorId);
+      if (existing && Date.now() - existing.updatedAt < 5_000) return error("Sync publish is rate limited.", 429);
+      const currentEntries = await this.state.storage.list<any>({ prefix: "player:" });
+      if (!existing && currentEntries.size >= 40) return error("This server sync room is full.", 429);
       const entry = {
         actorId,
         displayName: cleanText(body.displayName, 32) || "Player",
@@ -301,7 +320,7 @@ export class ServerSyncRoom {
       return json({ ok: true, players, serverTime: now });
     }
     if (request.method === "POST" && url.pathname === "/leave") {
-      const body = await request.json<any>();
+      const body = await request.json() as any;
       const actorId = cleanText(body?.actorId, 80);
       if (actorId) await this.state.storage.delete("player:" + actorId);
       return json({ ok: true });
