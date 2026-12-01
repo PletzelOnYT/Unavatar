@@ -3716,6 +3716,31 @@ function run(Player)
 		end
 	end
 
+	-- UI/core communication is local to this client and uses BindableEvents.
+	local PlayerGui = Player:WaitForChild("PlayerGui")
+	local ControlsFolder = PlayerGui:FindFirstChild("UnavatarLocalControls")
+	if not ControlsFolder then
+		ControlsFolder = Instance.new("Folder")
+		ControlsFolder.Name = "UnavatarLocalControls"
+		ControlsFolder.Parent = PlayerGui
+	end
+
+	local controlNames = {"ToggleClothes","NextMorphAll","NextMorphLocal","ApplyToAll","ScaleUp","ScaleDown","BreastBounceUp","BreastBounceDown","ButtBounceUp","ButtBounceDown"}
+	local controlEvents = {}
+	for _, name in ipairs(controlNames) do
+		local event = ControlsFolder:FindFirstChild(name)
+		if not event then
+			event = Instance.new("BindableEvent")
+			event.Name = name
+			event.Parent = ControlsFolder
+		end
+		controlEvents[name] = event
+	end
+
+	local morphKeys = {}
+	for name in pairs(Function.PartListDefault()) do table.insert(morphKeys, name) end
+	table.sort(morphKeys)
+
 	local currentMorphIndex = table.find(morphKeys, "ClemonFemale") or 1
 
 	local function applyMorphToPlayer(targetPlayer, morphName)
