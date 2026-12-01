@@ -11,9 +11,9 @@
 --   -- Show packet.CodeName and packet.Messages in your UI for manual copying.
 --   local stop = ChatMorphSync.Listen(function(data, codeName, senderUserId) ... end)
 --
--- The core Unavatar morph serializer/renderer still needs to be connected.
+-- ClemonRC.lua provides the Unavatar-specific serializer, validator, and renderer.
 -- Roblox chat filtering, chat settings, and message length limits can prevent
--- delivery. This is a proof of concept, not a guaranteed transport.
+-- delivery. This remains best-effort client-side transport.
 
 local Players = game:GetService("Players")
 local TextChatService = game:GetService("TextChatService")
@@ -24,6 +24,7 @@ local CHUNK_SIZE = 140
 local MAX_JSON_BYTES = 24000
 local MAX_CHUNKS = 256
 local MESSAGE_TTL = 120
+local MAX_ACTIVE_ASSEMBLIES = 24
 
 local ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 local DECODE = {}
@@ -263,7 +264,13 @@ local function listen(onMorphReceived: (any, string, number) -> (), onStatus: ((
 
 		local key = tostring(senderId) .. ":" .. codeName
 		local assembly = assemblies[key]
-		if not assembly or assembly.Total ~= total then
+		if not assembly then
+			local activeCount = 0
+			for _ in pairs(assemblies) do activeCount += 1 end
+			if activeCount >= MAX_ACTIVE_ASSEMBLIES then
+				status("Too many incomplete morph shares are active; try again shortly.")
+				return
+			end
 			assembly = {
 				Total = total,
 				Parts = {},
@@ -272,6 +279,10 @@ local function listen(onMorphReceived: (any, string, number) -> (), onStatus: ((
 				CreatedAt = os.clock(),
 			}
 			assemblies[key] = assembly
+		elseif assembly.Total ~= total then
+			assemblies[key] = nil
+			status("Conflicting chunk count for morph " .. codeName .. ".")
+			return
 		end
 
 		if not assembly.Parts[part] then
