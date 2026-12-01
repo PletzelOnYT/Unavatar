@@ -666,7 +666,16 @@ local function buildPresetViewport(viewport, morph)
     morphFolder.Parent = rig
 
     local made, failed = 0, 0
-    for _, config in pairs(morph.Limbs or {}) do
+    local previewConfigs = {}
+    for _, sectionName in ipairs({"Limbs", "Main"}) do
+        local section = morph[sectionName]
+        if type(section) == "table" then
+            for _, config in pairs(section) do
+                if type(config) == "table" then table.insert(previewConfigs, config) end
+            end
+        end
+    end
+    for _, config in ipairs(previewConfigs) do
         if type(config) == "table" then
             local bodyName = type(config.Parent) == "table" and config.Parent[1] or "Torso"
             local bodyPart = rig:FindFirstChild(tostring(bodyName), true) or rig:FindFirstChild("Torso") or root
@@ -797,7 +806,6 @@ local function renderCommunityRows(filterText)
 
             local nameLabel = Instance.new("TextLabel")
             nameLabel.Size = UDim2.new(1, -205, 0, 23)
-            nameLabel.Position = UDim2.new(0, 101, 0, 12)
             nameLabel.Position = UDim2.new(0, 101, 0, 12)
             nameLabel.BackgroundTransparency = 1
             nameLabel.Text = preset.name
