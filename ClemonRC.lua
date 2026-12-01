@@ -2927,10 +2927,12 @@ function run(Player)
 				Color = ObjectInstance.Color:Lerp(Color3.new(0, 0, 0), 0.35)
 			end
 			if typeof(Color) ~= "Color3" then Color = ObjectInstance.Color end
-			local SurfaceAppearance = Instance.new("SurfaceAppearance")
+			local AssetService = game:GetService("AssetService")
+			local SurfaceAppearance = AssetService:CreateSurfaceAppearanceAsync({
+				ColorMap = Content.fromUri(ColorMap)
+			})
 			SurfaceAppearance.Name = "SurfaceAppearance"
-			SurfaceAppearance.Color3 = Color
-			SurfaceAppearance.ColorMap = ColorMap
+			SurfaceAppearance.Color = Color
 			SurfaceAppearance.AlphaMode = Enum.AlphaMode.Overlay
 			SurfaceAppearance.Parent = ObjectInstance
 		else
