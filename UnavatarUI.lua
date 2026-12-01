@@ -1,5 +1,5 @@
 -- 1. Load the Unavatar repository script
-loadstring(game:HttpGet("https://raw.githubusercontent.com/PletzelOnYT/Unavatar/chatgpt/local-only-repair/ClemonRC.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/PletzelOnYT/Unavatar/feature/manual-chat-morph-poc/ClemonRC.lua"))()
 
 -- 2. UI Setup
 local player = game.Players.LocalPlayer
@@ -152,6 +152,118 @@ createMenuButton("🍈 Breast Bounce +", actionByLabel["🍈 Breast Bounce +"], 
 createMenuButton("🍈 Breast Bounce -", actionByLabel["🍈 Breast Bounce -"], 8)
 createMenuButton("🍑 Butt Bounce +", actionByLabel["🍑 Butt Bounce +"], 9)
 createMenuButton("🍑 Butt Bounce -", actionByLabel["🍑 Butt Bounce -"], 10)
+createMenuButton("📤 Share Current Morph", "ShareCurrentMorph", 11)
+
+-- Chat share panel: copy the generated payload and manually paste each line into chat.
+local sharePanel = Instance.new("Frame")
+sharePanel.Name = "ChatMorphSharePanel"
+sharePanel.Size = UDim2.new(0, 360, 0, 270)
+sharePanel.Position = UDim2.new(0.5, -180, 0.5, -135)
+sharePanel.BackgroundColor3 = Color3.fromRGB(24, 24, 24)
+sharePanel.BorderSizePixel = 0
+sharePanel.Visible = false
+sharePanel.ZIndex = 20
+sharePanel.Parent = screenGui
+local shareCorner = Instance.new("UICorner")
+shareCorner.CornerRadius = UDim.new(0, 10)
+shareCorner.Parent = sharePanel
+local shareStroke = Instance.new("UIStroke")
+shareStroke.Color = Color3.fromRGB(80, 180, 255)
+shareStroke.Thickness = 2
+shareStroke.Parent = sharePanel
+local shareTitle = Instance.new("TextLabel")
+shareTitle.Size = UDim2.new(1, -44, 0, 34)
+shareTitle.Position = UDim2.new(0, 10, 0, 4)
+shareTitle.BackgroundTransparency = 1
+shareTitle.Text = "Manual Morph Share"
+shareTitle.TextColor3 = Color3.new(1, 1, 1)
+shareTitle.Font = Enum.Font.GothamBold
+shareTitle.TextSize = 16
+shareTitle.TextXAlignment = Enum.TextXAlignment.Left
+shareTitle.ZIndex = 21
+shareTitle.Parent = sharePanel
+local closeShare = Instance.new("TextButton")
+closeShare.Size = UDim2.new(0, 30, 0, 28)
+closeShare.Position = UDim2.new(1, -36, 0, 5)
+closeShare.Text = "X"
+closeShare.TextColor3 = Color3.new(1, 1, 1)
+closeShare.BackgroundColor3 = Color3.fromRGB(65, 65, 65)
+closeShare.ZIndex = 21
+closeShare.Parent = sharePanel
+closeShare.Activated:Connect(function() sharePanel.Visible = false end)
+local shareCode = Instance.new("TextLabel")
+shareCode.Size = UDim2.new(1, -20, 0, 24)
+shareCode.Position = UDim2.new(0, 10, 0, 40)
+shareCode.BackgroundTransparency = 1
+shareCode.Text = "Click Share Current Morph to generate a code."
+shareCode.TextColor3 = Color3.fromRGB(130, 200, 255)
+shareCode.Font = Enum.Font.GothamMedium
+shareCode.TextSize = 13
+shareCode.TextXAlignment = Enum.TextXAlignment.Left
+shareCode.ZIndex = 21
+shareCode.Parent = sharePanel
+local shareText = Instance.new("TextBox")
+shareText.Size = UDim2.new(1, -20, 0, 150)
+shareText.Position = UDim2.new(0, 10, 0, 68)
+shareText.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
+shareText.TextColor3 = Color3.new(1, 1, 1)
+shareText.PlaceholderText = "Generated chat messages will appear here."
+shareText.Text = ""
+shareText.ClearTextOnFocus = false
+shareText.MultiLine = true
+shareText.TextWrapped = true
+shareText.TextXAlignment = Enum.TextXAlignment.Left
+shareText.TextYAlignment = Enum.TextYAlignment.Top
+shareText.Font = Enum.Font.Code
+shareText.TextSize = 12
+shareText.ZIndex = 21
+shareText.Parent = sharePanel
+local copyShare = Instance.new("TextButton")
+copyShare.Size = UDim2.new(0, 150, 0, 30)
+copyShare.Position = UDim2.new(0, 10, 1, -40)
+copyShare.BackgroundColor3 = Color3.fromRGB(80, 180, 255)
+copyShare.TextColor3 = Color3.fromRGB(20, 20, 20)
+copyShare.Font = Enum.Font.GothamBold
+copyShare.TextSize = 12
+copyShare.Text = "Copy All Messages"
+copyShare.ZIndex = 21
+copyShare.Parent = sharePanel
+copyShare.Activated:Connect(function()
+    if type(setclipboard) == "function" and shareText.Text ~= "" then
+        local ok = pcall(setclipboard, shareText.Text)
+        copyShare.Text = ok and "Copied!" or "Select text above"
+    else
+        shareText:CaptureFocus()
+        copyShare.Text = "Select text above"
+    end
+    task.delay(1.5, function() if copyShare.Parent then copyShare.Text = "Copy All Messages" end end)
+end)
+local shareStatus = Instance.new("TextLabel")
+shareStatus.Size = UDim2.new(1, -170, 0, 30)
+shareStatus.Position = UDim2.new(0, 168, 1, -40)
+shareStatus.BackgroundTransparency = 1
+shareStatus.Text = "Receiver starts automatically."
+shareStatus.TextColor3 = Color3.fromRGB(190, 190, 190)
+shareStatus.Font = Enum.Font.Gotham
+shareStatus.TextSize = 10
+shareStatus.TextWrapped = true
+shareStatus.ZIndex = 21
+shareStatus.Parent = sharePanel
+
+local shareReady = controls:WaitForChild("ChatMorphShareReady", 10)
+local chatStatus = controls:WaitForChild("ChatMorphStatus", 10)
+if shareReady then
+    shareReady.Event:Connect(function(codeName, messages)
+        shareCode.Text = "Code name: " .. tostring(codeName) .. "  •  " .. tostring(#messages) .. " chat lines"
+        shareText.Text = table.concat(messages, "\n")
+        sharePanel.Visible = true
+    end)
+end
+if chatStatus then
+    chatStatus.Event:Connect(function(message)
+        shareStatus.Text = tostring(message)
+    end)
+end
 
 -- Auto-resize menu frame to fit all buttons perfectly
 listLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
