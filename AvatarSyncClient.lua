@@ -198,7 +198,8 @@ syncButton.Activated:Connect(function()
     setStatus("Connecting to the Avatar Sync relay...")
 end)
 
-local stopConnection = stopEvent.Event:Connect(function()
+local stopConnection
+stopConnection = stopEvent.Event:Connect(function()
     alive = false
     stopSync()
     if stopConnection then stopConnection:Disconnect() end
