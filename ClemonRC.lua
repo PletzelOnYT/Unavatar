@@ -3736,7 +3736,25 @@ function run(Player)
 		ControlsFolder.Parent = PlayerGui
 	end
 
-	local controlNames = {"ToggleClothes","NextMorphAll","NextMorphLocal","ApplyToAll","ScaleUp","ScaleDown","BreastBounceUp","BreastBounceDown","ButtBounceUp","ButtBounceDown"}
+	local controlNames = {"ToggleClothes","NextMorphAll","NextMorphLocal","ApplyToAll","ScaleUp","ScaleDown","BreastBounceUp","BreastBounceDown","ButtBounceUp","ButtBounceDown","ShareCurrentMorph","OpenCommunityAvatars"}
+	local communityExportEvent = ControlsFolder:FindFirstChild("ExportCommunityMorph")
+	if not communityExportEvent then
+		communityExportEvent = Instance.new("BindableEvent")
+		communityExportEvent.Name = "ExportCommunityMorph"
+		communityExportEvent.Parent = ControlsFolder
+	end
+	local communityExportReady = ControlsFolder:FindFirstChild("CommunityMorphExportReady")
+	if not communityExportReady then
+		communityExportReady = Instance.new("BindableEvent")
+		communityExportReady.Name = "CommunityMorphExportReady"
+		communityExportReady.Parent = ControlsFolder
+	end
+	local communityImportEvent = ControlsFolder:FindFirstChild("ImportCommunityMorph")
+	if not communityImportEvent then
+		communityImportEvent = Instance.new("BindableEvent")
+		communityImportEvent.Name = "ImportCommunityMorph"
+		communityImportEvent.Parent = ControlsFolder
+	end
 	local controlEvents = {}
 	for _, name in ipairs(controlNames) do
 		local event = ControlsFolder:FindFirstChild(name)
@@ -3746,6 +3764,266 @@ function run(Player)
 			event.Parent = ControlsFolder
 		end
 		controlEvents[name] = event
+	end
+
+	-- Manual chat sharing: the player copies the generated lines themselves.
+	-- The receiver imports data only; chat text is never executed as Lua.
+	local HttpService = game:GetService("HttpService")
+	local chatSync
+	local chatSyncOk, chatSyncResult = pcall(function()
+		local source = game:HttpGet("https://raw.githubusercontent.com/PletzelOnYT/Unavatar/feature/manual-chat-morph-poc/ChatMorphSync.lua")
+		local chunk, compileError = loadstring(source)
+		if not chunk then error(compileError) end
+		return chunk()
+	end)
+	if chatSyncOk then
+		chatSync = chatSyncResult
+	else
+		warn("Unavatar: chat morph sync module could not load: " .. tostring(chatSyncResult))
+	end
+
+	local shareReady = ControlsFolder:FindFirstChild("ChatMorphShareReady")
+	if not shareReady then
+		shareReady = Instance.new("BindableEvent")
+		shareReady.Name = "ChatMorphShareReady"
+		shareReady.Parent = ControlsFolder
+	end
+	local chatStatus = ControlsFolder:FindFirstChild("ChatMorphStatus")
+	if not chatStatus then
+		chatStatus = Instance.new("BindableEvent")
+		chatStatus.Name = "ChatMorphStatus"
+		chatStatus.Parent = ControlsFolder
+	end
+
+	local enumAllowlist = {
+		Material = true,
+		PartType = true,
+		MeshType = true,
+		NormalId = true,
+	}
+	local function encodeMorphValue(value, depth, seen)
+		if depth > 24 then error("Morph data is nested too deeply") end
+		local valueType = typeof(value)
+		if valueType == "EnumItem" then
+			local enumType = tostring(value.EnumType):match("^Enum%.(.+)$")
+			if not enumType or not enumAllowlist[enumType] then error("Unsupported enum type") end
+			return {__unavatarEnum = true, enumType = enumType, name = value.Name}
+		elseif valueType == "table" then
+			if seen[value] then error("Morph data contains a cycle") end
+			seen[value] = true
+			local hasStringKey, hasNumberKey = false, false
+			for key in pairs(value) do
+				if typeof(key) == "string" then
+					hasStringKey = true
+				elseif typeof(key) == "number" then
+					hasNumberKey = true
+				else
+					error("Morph data has an unsupported key")
+				end
+			end
+			local result
+			if hasStringKey and hasNumberKey then
+				-- JSON cannot reliably represent Luau tables with mixed key types.
+				-- Store mixed tables as an array of typed key/value pairs.
+				local entries = {}
+				for key, child in pairs(value) do
+					entries[#entries + 1] = {
+						keyType = typeof(key),
+						key = key,
+						value = encodeMorphValue(child, depth + 1, seen),
+					}
+				end
+				result = {__unavatarMixedTable = true, entries = entries}
+			else
+				result = {}
+				for key, child in pairs(value) do
+					result[key] = encodeMorphValue(child, depth + 1, seen)
+				end
+			end
+			seen[value] = nil
+			return result
+		elseif valueType == "string" or valueType == "number" or valueType == "boolean" then
+			if valueType == "number" and (value ~= value or value == math.huge or value == -math.huge) then
+				error("Morph data contains a non-finite number")
+			end
+			return value
+		elseif value == nil then
+			return nil
+		end
+		error("Unsupported morph value type: " .. valueType)
+	end
+
+	local function decodeMorphValue(value, depth, state)
+		if depth > 24 then error("Morph data is nested too deeply") end
+		if typeof(value) ~= "table" then
+			if typeof(value) == "string" and #value > 2048 then error("Morph string is too long") end
+			if typeof(value) == "number" and (value ~= value or value == math.huge or value == -math.huge) then
+				error("Morph contains an invalid number")
+			end
+			return value
+		end
+		state.nodes += 1
+		if state.nodes > 12000 then error("Morph contains too many values") end
+		if value.__unavatarEnum == true then
+			if not enumAllowlist[value.enumType] or typeof(value.name) ~= "string" then
+				error("Morph contains an unsupported enum")
+			end
+			local enumType = Enum[value.enumType]
+			local enumValue = enumType and enumType[value.name]
+			if typeof(enumValue) ~= "EnumItem" then error("Morph contains an invalid enum value") end
+			return enumValue
+		end
+		if value.__unavatarMixedTable == true then
+			if typeof(value.entries) ~= "table" then error("Invalid mixed morph table") end
+			local mixed = {}
+			for _, entry in ipairs(value.entries) do
+				if typeof(entry) ~= "table" then error("Invalid mixed morph entry") end
+				local key = entry.key
+				if entry.keyType == "string" and typeof(key) == "string" then
+					mixed[key] = decodeMorphValue(entry.value, depth + 1, state)
+				elseif entry.keyType == "number" and typeof(key) == "number" and key % 1 == 0 then
+					mixed[key] = decodeMorphValue(entry.value, depth + 1, state)
+				else
+					error("Invalid mixed morph key")
+				end
+			end
+			return mixed
+		end
+		local result = {}
+		for key, child in pairs(value) do
+			if typeof(key) ~= "string" and typeof(key) ~= "number" then error("Invalid morph key") end
+			result[key] = decodeMorphValue(child, depth + 1, state)
+		end
+		return result
+	end
+
+	local allowedMorphSections = {Limbs=true, Main=true, Vaginas=true, Breasts=true, Butts=true, NoUV=true}
+	local allowedMorphFunctions = {
+		BreastUVPhysics=true, AreolaDecalCreate=true, BreastPhysics=true,
+		createSurfaceAppearance=true, ButtPhysics=true,
+	}
+	local function validateMorphConfig(morph)
+		if typeof(morph) ~= "table" or typeof(morph.Limbs) ~= "table" then
+			error("The received data is not an Unavatar morph")
+		end
+		for key, section in pairs(morph) do
+			if not allowedMorphSections[key] then error("Unknown morph section: " .. tostring(key)) end
+			if key ~= "NoUV" and typeof(section) ~= "table" then error("Invalid morph section") end
+		end
+		local function inspect(value, depth)
+			if depth > 24 then error("Morph data is too deeply nested") end
+			if typeof(value) ~= "table" then return end
+			if value.Function ~= nil then
+				local funcs = value.Function
+				if typeof(funcs) == "string" then
+					if funcs ~= "" and not allowedMorphFunctions[funcs] then error("Unsupported morph hook") end
+				elseif typeof(funcs) == "table" then
+					for key, name in pairs(funcs) do
+						local functionName = typeof(key) == "number" and name or key
+						if typeof(functionName) ~= "string" or not allowedMorphFunctions[functionName] then
+							error("Unsupported morph hook")
+						end
+					end
+				else
+					error("Invalid morph hook data")
+				end
+			end
+			for _, child in pairs(value) do inspect(child, depth + 1) end
+		end
+		inspect(morph, 1)
+	end
+
+
+	local communityExportConnection = communityExportEvent.Event:Connect(function()
+		local selected = PlayerData[Player.Name] and PlayerData[Player.Name].SelectedMorph
+		if not selected then
+			chatStatus:Fire("No current morph to export")
+			return
+		end
+		local ok, jsonOrError = pcall(function()
+			validateMorphConfig(selected)
+			local encoded = encodeMorphValue(selected, 1, {})
+			local json = HttpService:JSONEncode(encoded)
+			if #json > 24000 then error("Export exceeds the 24 KB community preset limit") end
+			return json
+		end)
+		if ok then
+			communityExportReady:Fire(jsonOrError)
+			chatStatus:Fire("Community JSON export is ready to copy")
+		else
+			chatStatus:Fire("Could not export morph: " .. tostring(jsonOrError))
+		end
+	end)
+
+	local communityImportConnection = communityImportEvent.Event:Connect(function(rawJson, presetCode, displayName)
+		local ok, result = pcall(function()
+			if typeof(rawJson) ~= "string" or #rawJson > 24000 then
+				error("Community morph file is too large or invalid")
+			end
+			local encodedMorph = HttpService:JSONDecode(rawJson)
+			local restored = decodeMorphValue(encodedMorph, 1, {nodes = 0})
+			validateMorphConfig(restored)
+			if not Player.Character then error("Your character is not loaded") end
+			PlayerData[Player.Name].SelectedMorph = restored
+			Function.CharacterExecute(Player.Character, Player.Name)
+			return "Loaded " .. tostring(displayName or presetCode or "community morph") .. " [" .. tostring(presetCode or "?") .. "]"
+		end)
+		if ok then
+			chatStatus:Fire(result)
+		else
+			warn("Unavatar: community preset rejected: " .. tostring(result))
+			chatStatus:Fire("Could not load community preset: " .. tostring(result))
+		end
+	end)
+
+	local stopChatListener
+	local chatShareConnection
+	if chatSync then
+		local function startChatListener()
+			if stopChatListener then stopChatListener() end
+			local ok, result = pcall(function()
+				return chatSync.Listen(function(encodedMorph, codeName, senderUserId)
+					local valid, decodedMorph = pcall(function()
+						local restored = decodeMorphValue(encodedMorph, 1, {nodes = 0})
+						validateMorphConfig(restored)
+						return restored
+					end)
+					if not valid then
+						warn("Unavatar: rejected received morph " .. tostring(codeName) .. ": " .. tostring(decodedMorph))
+						chatStatus:Fire("Rejected invalid morph " .. tostring(codeName))
+						return
+					end
+					if not Player.Character then return end
+					PlayerData[Player.Name].SelectedMorph = decodedMorph
+					Function.CharacterExecute(Player.Character, Player.Name)
+					chatStatus:Fire("Imported " .. tostring(codeName) .. " from user " .. tostring(senderUserId))
+				end, function(message)
+					chatStatus:Fire(message)
+				end)
+			end)
+			if ok then
+				stopChatListener = result
+				chatStatus:Fire("Chat morph receiver is on")
+			else
+				chatStatus:Fire("Chat receiver unavailable: " .. tostring(result))
+			end
+		end
+		startChatListener()
+		chatShareConnection = controlEvents.ShareCurrentMorph.Event:Connect(function()
+			local selected = PlayerData[Player.Name] and PlayerData[Player.Name].SelectedMorph
+			if not selected then chatStatus:Fire("No active morph to share"); return end
+			local ok, packetOrError = pcall(function()
+				local safeData = encodeMorphValue(selected, 1, {})
+				validateMorphConfig(selected)
+				return chatSync.CreateMessages(safeData)
+			end)
+			if not ok then
+				chatStatus:Fire("Could not prepare morph: " .. tostring(packetOrError))
+				return
+			end
+			shareReady:Fire(packetOrError.CodeName, packetOrError.Messages)
+			chatStatus:Fire("Ready to share: " .. packetOrError.CodeName)
+		end)
 	end
 
 	local morphKeys = {}
@@ -3887,6 +4165,10 @@ function run(Player)
 		if physicsConnection then physicsConnection:Disconnect() end
 		for _, connection in ipairs(controlConnections) do connection:Disconnect() end
 		if stopConnection then stopConnection:Disconnect() end
+		if stopChatListener then stopChatListener(); stopChatListener = nil end
+		if chatShareConnection then chatShareConnection:Disconnect(); chatShareConnection = nil end
+		if communityImportConnection then communityImportConnection:Disconnect(); communityImportConnection = nil end
+		if communityExportConnection then communityExportConnection:Disconnect(); communityExportConnection = nil end
 	end
 	stopConnection = StopEvent.Event:Connect(stopController)
 
