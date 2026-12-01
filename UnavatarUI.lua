@@ -243,13 +243,17 @@ copyShare.Activated:Connect(function()
         if not ok then
             shareText.Text = currentLine
             shareText:CaptureFocus()
-            copyShare.Text = "Select Line Above"
+            shareMessageIndex += 1
+            shareStatus.Text = "Copy the displayed line manually, send it, then click Next Line."
+            copyShare.Text = shareMessages[shareMessageIndex] and "Next Line" or "Last Line Shown"
             return
         end
     else
         shareText.Text = currentLine
         shareText:CaptureFocus()
-        copyShare.Text = "Select Line Above"
+        shareMessageIndex += 1
+        shareStatus.Text = "Copy the displayed line manually, send it, then click Next Line."
+        copyShare.Text = shareMessages[shareMessageIndex] and "Next Line" or "Last Line Shown"
         return
     end
     shareMessageIndex += 1
