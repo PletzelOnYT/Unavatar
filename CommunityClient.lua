@@ -141,7 +141,7 @@ openButton.LayoutOrder = 11
 
 panel = Instance.new("Frame")
 panel.Name = "CommunityPanel"
-panel.Size = UDim2.fromOffset(390, 430)
+panel.Size = UDim2.fromOffset(390, 470)
 panel.Position = UDim2.new(0.5, -195, 0.5, -215)
 panel.BackgroundColor3 = Color3.fromRGB(22, 26, 34)
 panel.BorderSizePixel = 0
@@ -178,9 +178,24 @@ statusLabel.Font = Enum.Font.Gotham
 statusLabel.TextXAlignment = Enum.TextXAlignment.Left
 statusLabel.Parent = panel
 
+local searchBox = Instance.new("TextBox")
+searchBox.Size = UDim2.new(1, -20, 0, 30)
+searchBox.Position = UDim2.fromOffset(10, 80)
+searchBox.BackgroundColor3 = Color3.fromRGB(38, 44, 55)
+searchBox.BorderSizePixel = 0
+searchBox.PlaceholderText = "Search approved morphs..."
+searchBox.Text = ""
+searchBox.TextColor3 = Color3.new(1, 1, 1)
+searchBox.PlaceholderColor3 = Color3.fromRGB(150, 160, 175)
+searchBox.TextSize = 13
+searchBox.Font = Enum.Font.Gotham
+searchBox.ClearTextOnFocus = false
+searchBox.Parent = panel
+Instance.new("UICorner", searchBox).CornerRadius = UDim.new(0, 6)
+
 local nameBox = Instance.new("TextBox")
 nameBox.Size = UDim2.new(1, -20, 0, 32)
-nameBox.Position = UDim2.fromOffset(10, 80)
+nameBox.Position = UDim2.fromOffset(10, 118)
 nameBox.BackgroundColor3 = Color3.fromRGB(38, 44, 55)
 nameBox.BorderSizePixel = 0
 nameBox.PlaceholderText = "Name your morph..."
@@ -193,7 +208,7 @@ nameBox.ClearTextOnFocus = false
 nameBox.Parent = panel
 Instance.new("UICorner", nameBox).CornerRadius = UDim.new(0, 6)
 
-makeButton(panel, "Submit Current Morph", UDim2.fromOffset(10, 120), UDim2.new(0.48, -5, 0, 32), function()
+makeButton(panel, "Submit Current Morph", UDim2.fromOffset(10, 158), UDim2.new(0.48, -5, 0, 32), function()
     task.spawn(function()
         local ok, result = pcall(function()
             local data = currentMorphData()
@@ -215,7 +230,7 @@ makeButton(panel, "Submit Current Morph", UDim2.fromOffset(10, 120), UDim2.new(0
 end)
 
 local syncButton
-syncButton = makeButton(panel, "Enable Live Sync", UDim2.new(0.52, 5, 0, 120), UDim2.new(0.48, -15, 0, 32), function()
+syncButton = makeButton(panel, "Enable Live Sync", UDim2.new(0.52, 5, 0, 158), UDim2.new(0.48, -15, 0, 32), function()
     syncEnabled = not syncEnabled
     syncButton.Text = syncEnabled and "Disable Live Sync" or "Enable Live Sync"
     if not syncEnabled then
@@ -289,10 +304,10 @@ syncButton = makeButton(panel, "Enable Live Sync", UDim2.new(0.52, 5, 0, 120), U
     end)
 end)
 
-makeButton(panel, "Refresh Library", UDim2.fromOffset(10, 160), UDim2.new(1, -20, 0, 30), function()
+makeButton(panel, "Refresh Library", UDim2.fromOffset(10, 198), UDim2.new(1, -20, 0, 30), function()
     task.spawn(function()
         local ok, result = pcall(function()
-            return apiRequest("GET", "/v1/morphs?limit=25")
+            return apiRequest("GET", "/v1/morphs?limit=25&q=" .. HttpService:UrlEncode(searchBox.Text))
         end)
         if not ok then
             setStatus("Library error: " .. tostring(result))
@@ -338,8 +353,8 @@ end)
 
 local morphList = Instance.new("ScrollingFrame")
 morphList.Name = "MorphList"
-morphList.Size = UDim2.new(1, -20, 1, -205)
-morphList.Position = UDim2.fromOffset(10, 198)
+morphList.Size = UDim2.new(1, -20, 1, -243)
+morphList.Position = UDim2.fromOffset(10, 236)
 morphList.BackgroundColor3 = Color3.fromRGB(30, 35, 45)
 morphList.BorderSizePixel = 0
 morphList.ScrollBarThickness = 5
