@@ -18,23 +18,22 @@ function run(Player)
 	if RunService:IsStudio() then
 		Spring = require(script.Spring)
 	else
-		local function requireStuff(object,name)
-			local ls = loadstring(game:HttpGet(object))
-			local origEnv = getfenv(ls)
-			getfenv(ls).script = name
-			getfenv(ls).require = function(input)
-				return requireStuff(input)
-			end
-			local check = {pcall(function()
-				return ls()
-			end)}
-			if (check[1]==false) then
-				warn(check[2])
+		local function requireStuff(object, name)
+			local ok, result = pcall(function()
+				if type(loadstring) ~= "function" then error("loadstring is unavailable") end
+				local source = game:HttpGet(object)
+				local chunk, compileError = loadstring(source)
+				if not chunk then error(compileError) end
+				local environment = getfenv(chunk)
+				environment.script = name
+				environment.require = function(input) return requireStuff(input) end
+				return chunk()
+			end)
+			if not ok then
+				warn("Unavatar: Spring dependency could not be loaded: " .. tostring(result))
 				return nil
-			else
-				table.remove(check,1)
-				return unpack(check)
 			end
+			return result
 		end
 
 		Spring = requireStuff("https://raw.githubusercontent.com/Quenty/NevermoreEngine/refs/heads/main/src/spring/src/Shared/Spring.lua","Spring")
@@ -2945,10 +2944,10 @@ function run(Player)
 		local objectName = ObjectInstance.Name:lower()
 		if objectName:find("uv") or objectName:find("texture") then
 
-			if objectName:find("shirt") or objectName:find("boob") or objectName:find("breast") or objectName:find("torso") or objectName:find("arm") then
+			if (objectName:find("shirt") or objectName:find("boob") or objectName:find("breast") or objectName:find("torso") or objectName:find("arm")) and Extra.Shirt then
 				ObjectInstance.TextureID = Extra.Shirt.ShirtTemplate
 			end
-			if objectName:find("pant") or objectName:find("butt") or objectName:find("ass") or objectName:find("leg") then
+			if (objectName:find("pant") or objectName:find("butt") or objectName:find("ass") or objectName:find("leg")) and Extra.Pants then
 				ObjectInstance.TextureID = Extra.Pants.PantsTemplate
 			end
 			ObjectInstance.Transparency = 0.02
@@ -2962,6 +2961,10 @@ function run(Player)
 			return
 		end
 		local Weld = Object:FindFirstChildOfClass("Motor6D")
+		if not Weld then
+			warn("Unavatar: cannot initialize physics; missing Motor6D on " .. Object:GetFullName())
+			return
+		end
 		local CF = Weld.C0
 		local CF1 = Weld.C1
 
@@ -3946,7 +3949,7 @@ function run(Player)
 				local x, y, z = Function.MultiplyCalculate(base.Size, BodyPartSize[base.Name] or base.Size)
 				local c0, c1, weld = property.CFrame, property.CFrame1, property.Weld
 				if weld and weld.Parent then
-					local scaled0 = CFrame.new(c0.Position.X*x,c0.Position.Y*y,c0.Position.Z*z) * c0.Rotation
+						local scaled0 = CFrame.new(c0.Position.X*x,c0.Position.Y*y,c0.Position.Z*z) * c0.Rotation
 					local scaled1 = CFrame.new(c1.Position.X*x,c1.Position.Y*y,c1.Position.Z*z) * c1.Rotation
 					if dataList.CurrentPartList.BodyPartPhysics[part] == nil then
 						part.Size = Vector3.new(property.Size.x*x,property.Size.y*y,property.Size.z*z)
