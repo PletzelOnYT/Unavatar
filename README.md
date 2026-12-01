@@ -70,41 +70,31 @@ Copy and paste this exact line into your Roblox executor (e.g., Delta, Fluxus) a
 
 ---
 
-## 💬 Manual Roblox Chat Morph Sync — Proof of Concept
+## 💬 Manual Roblox Chat Morph Sync
 
-`ChatMorphSync.lua` is an experimental transport prototype. It does **not** send chat messages automatically.
+The manual chat sharing feature is now connected to Unavatar's current selected morph.
 
-1. A future Unavatar integration serializes a morph into JSON-safe data and generates a random label such as `Yumers4821`.
-2. The player manually copies the generated message lines into Roblox chat. A private whisper is preferable where supported.
-3. Other Unavatar clients listen for the messages, reassemble the payload, and pass the decoded table to the morph importer.
+1. Both players run this Unavatar branch. The receiver starts listening automatically.
+2. The sender clicks **Share Current Morph**.
+3. Unavatar creates a random label (for example, `Yumers4821`) and shows numbered message lines.
+4. Copy one line at a time, paste it into Roblox chat, and send it. Repeat for every line.
+5. The other Unavatar client reassembles the messages, validates the morph data, and applies it locally.
 
-The short codename alone cannot recreate a morph. The actual morph data must be included in the chat payload.
+The codename is a label, not a lookup key: every message line contains part of the actual morph data. No external backend or automatic chat sending is used.
 
-### Prototype API
+### How the imported morph is handled
+- Supported Roblox enum values are serialized as tagged data and restored from a strict enum allowlist.
+- The receiver checks the Unavatar morph sections and allows only the morph hook names already used by the built-in morph definitions.
+- Received text is decoded as data; it is never executed as Luau source.
+- The received morph is assigned to the local player's selected morph and rendered through Unavatar's existing `Function.CharacterExecute` path.
 
-```lua
-local ChatMorphSync = loadstring(game:HttpGet(
-    "https://raw.githubusercontent.com/PletzelOnYT/Unavatar/feature/manual-chat-morph-poc/ChatMorphSync.lua"
-))()
-
-local packet = ChatMorphSync.CreateMessages(morphData) -- JSON-safe table
-print("Morph code:", packet.CodeName)
-for _, message in ipairs(packet.Messages) do
-    print(message) -- manually copy each line into chat
-end
-
-local stopListening = ChatMorphSync.Listen(function(morphData, codeName, senderUserId)
-    -- TODO: pass validated data to Unavatar's existing morph importer.
-end, warn)
-```
-
-### Current limitations
-- This is **transport-only** and is not yet connected to the original morph UI or morph importer.
-- Roblox chat filtering can alter or block payload text. TextChatService availability/settings vary by experience.
-- Large morphs require multiple manually sent chat lines. The prototype caps JSON at 6,000 bytes and uses numbered chunks.
-- Anyone who can read and copy a public payload can import it. A private whisper is preferable; a code name is not encryption or authentication.
-- Only JSON-safe data is supported. EnumItems, Instances, functions, and other Roblox-only values need conversion before export.
-- No Roblox Studio or Delta runtime test has been performed.
+### Limitations
+- Requires Roblox `TextChatService` chat. Legacy/custom chat implementations and experiences with restricted chat may not work.
+- Roblox moderation/filtering may alter or block the encoded payload. Each numbered line must arrive intact.
+- Large morphs require multiple messages. The transport has a 6,000-byte JSON cap and a numbered chunk limit.
+- Anyone who can read and copy a public payload can import it. A private whisper is preferable where supported; a code name is not encryption or authentication.
+- This is client-side visual sharing only. It does not change server-authoritative character data.
+- No Roblox Studio, Delta, or live-server runtime test has been performed.
 
 ---
 
