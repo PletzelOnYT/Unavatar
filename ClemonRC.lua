@@ -3737,6 +3737,12 @@ function run(Player)
 	end
 
 	local controlNames = {"ToggleClothes","NextMorphAll","NextMorphLocal","ApplyToAll","ScaleUp","ScaleDown","BreastBounceUp","BreastBounceDown","ButtBounceUp","ButtBounceDown","ShareCurrentMorph"}
+	local communityImportEvent = ControlsFolder:FindFirstChild("ImportCommunityMorph")
+	if not communityImportEvent then
+		communityImportEvent = Instance.new("BindableEvent")
+		communityImportEvent.Name = "ImportCommunityMorph"
+		communityImportEvent.Parent = ControlsFolder
+	end
 	local controlEvents = {}
 	for _, name in ipairs(controlNames) do
 		local event = ControlsFolder:FindFirstChild(name)
@@ -3914,6 +3920,28 @@ function run(Player)
 		end
 		inspect(morph, 1)
 	end
+
+
+	local communityImportConnection = communityImportEvent.Event:Connect(function(rawJson, presetCode, displayName)
+		local ok, result = pcall(function()
+			if typeof(rawJson) ~= "string" or #rawJson > 24000 then
+				error("Community morph file is too large or invalid")
+			end
+			local encodedMorph = HttpService:JSONDecode(rawJson)
+			local restored = decodeMorphValue(encodedMorph, 1, {nodes = 0})
+			validateMorphConfig(restored)
+			if not Player.Character then error("Your character is not loaded") end
+			PlayerData[Player.Name].SelectedMorph = restored
+			Function.CharacterExecute(Player.Character, Player.Name)
+			return "Loaded " .. tostring(displayName or presetCode or "community morph") .. " [" .. tostring(presetCode or "?") .. "]"
+		end)
+		if ok then
+			chatStatus:Fire(result)
+		else
+			warn("Unavatar: community preset rejected: " .. tostring(result))
+			chatStatus:Fire("Could not load community preset: " .. tostring(result))
+		end
+	end)
 
 	local stopChatListener
 	local chatShareConnection
@@ -4106,6 +4134,7 @@ function run(Player)
 		if stopConnection then stopConnection:Disconnect() end
 		if stopChatListener then stopChatListener(); stopChatListener = nil end
 		if chatShareConnection then chatShareConnection:Disconnect(); chatShareConnection = nil end
+		if communityImportConnection then communityImportConnection:Disconnect(); communityImportConnection = nil end
 	end
 	stopConnection = StopEvent.Event:Connect(stopController)
 
