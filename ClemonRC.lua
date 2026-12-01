@@ -3563,8 +3563,8 @@ function run(Player)
 					Extra["UVToggle"] = false
 				end
 		
-				if not Extra.UVToggle then
-					for i,v in pairs(Extra) do
+				if not Extra.UVToggle and Character.PrimaryPart then
+					for _, v in pairs(Extra) do
 						if typeof(v) == "Instance" and v:IsA("Clothing") then
 							v.Parent = Character.PrimaryPart
 						end
@@ -3611,10 +3611,10 @@ function run(Player)
 					M_LL.Size = Vector3.new(1, 2, 1)
 
 					local M_RA = createContainer("Right Arm")
-					M_RL.Size = Vector3.new(1, 2, 1)
+					M_RA.Size = Vector3.new(1, 2, 1)
 
 					local M_LA = createContainer("Left Arm")
-					M_LL.Size = Vector3.new(1, 2, 1)
+					M_LA.Size = Vector3.new(1, 2, 1)
 
 
 					table.insert(DataConfig.CurrentPartList.Organ,Morph)
@@ -3691,181 +3691,6 @@ function run(Player)
 		end
 	end
 
-	local RenderConnect = RunService.RenderStepped:Connect(function()
-		for PlayerName, DataList in pairs(PlayerData) do
-			for Part, Property in pairs(DataList.CurrentPartList.RealtimeUpdateList.Mesh) do
-
-				task.spawn(function()
-					local Base = Property.Base
-					local CFRAME = Property.CFrame
-					local CFRAME1 = Property.CFrame1
-					local SIZE = Property.Size
-					local Weld = Property.Weld
-
-					local XMultiply, YMultiply, ZMultiply = Function.MultiplyCalculate(Base.Size, BodyPartSize[Base.Name])
-					local CCFRAME = CFrame.new(CFRAME.Position.x * XMultiply, CFRAME.Position.y * YMultiply, CFRAME.Position.z * ZMultiply) * CFRAME.Rotation
-					local CCFRAME1 = CFrame.new(CFRAME1.Position.x * XMultiply, CFRAME1.Position.y * YMultiply, CFRAME1.Position.z * ZMultiply) * CFRAME1.Rotation
-
-					if PlayerData[PlayerName].CurrentPartList.BodyPartPhysics[Part] == nil then
-						Part.Size = Vector3.new(SIZE.x * XMultiply, SIZE.y * YMultiply, SIZE.z * ZMultiply)
-						Weld.C0 = CCFRAME
-						Weld.C1 = CCFRAME1
-
-					else
-						PlayerData[PlayerName].CurrentPartList.BodyPartPhysics[Part].CF = CCFRAME
-						PlayerData[PlayerName].CurrentPartList.BodyPartPhysics[Part].CF1 = CCFRAME1
-					end
-				end)
-			end
-		end
-	end)
-
-	local PhysicsConnect = RunService.Stepped:Connect(function(t,d)
-		for PlayerName, DataList in pairs(PlayerData) do
-			for Part, Property in pairs(DataList.CurrentPartList.BodyPartPhysics) do
-				task.spawn(function()
-					if Function.FallenPartCheck(Part) then
-						DataList.CurrentPartList.BodyPartPhysics[Part] = nil
-						return
-					end
-
-					local Character = Player.Character
-
-					if Character then
-						local Base = Property.Base
-						local Camera = game.Workspace.CurrentCamera
-
-						local CurrentCFrame = Base.CFrame
-						local _, withinScreenBounds = Camera:WorldToScreenPoint(Base.Position)
-						if (Camera.CFrame.Position - Base.Position).Magnitude < 300 and withinScreenBounds then
-							local Weld = Property.Weld
-							local CF = Property.CF
-							local CF1 = Property.CF1
-							local Spring = Property.Spring
-							local OriginCFrame = Property.OriginCFrame
-							local PositionOffset = Property.PositionOffset
-							local RotationOffset = Property.RotationOffset
-							local Position = Property.Position
-							local Rotation = Property.Rotation
-
-							local OriginPosition = OriginCFrame.Position
-							local CurrentPosition = CurrentCFrame.Position
-							local PositionDistance = (OriginPosition - CurrentPosition)
-
-							local OriginLookVector = OriginCFrame.LookVector
-							local CurrentLookVector = CurrentCFrame.LookVector
-							local LookVectorDistance = (OriginLookVector - CurrentLookVector)
-							local LookVectorAxis = Vector3.new(LookVectorDistance.X, LookVectorDistance.Y, 0)
-
-							Spring:TimeSkip(d)
-							Spring:Impulse(PositionDistance + LookVectorAxis, 0, 0)
-
-							local NoiseBuffer = Vector3.new(0.0015,0.0015,0.0015)
-
-							local NoiseCheckX,NoiseCheckY,NoiseCheckZ = Function.CompareVector3(Spring.Velocity,NoiseBuffer)
-
-							if NoiseCheckX == true and NoiseCheckY == true and NoiseCheckZ == true then
-								return
-							end
-
-
-
-							local PositionList = {
-								X = 0,
-								Y = 0,
-								Z = 0
-							}
-
-							local RotationList = {
-								X = 0,
-								Y = 0,
-								Z = 0
-
-							}
-							for From, To in pairs(PositionOffset) do
-								PositionList[From] = (Position[To] * Spring.Velocity[To]) * PositionPhysicsMultiply
-							end
-
-							for From, To in pairs(RotationOffset) do
-								RotationList[From] = (math.rad(Rotation[To] * (Random.new():NextNumber(1, 1.01)* Spring.Velocity[To]))) * RotationPhysicsMultiply 
-							end
-
-							local scaleVector = Vector3.new(
-								1,
-								1,
-								1
-							)
-
-							if Property.Scale ~= nil and Property.Scale then
-								scaleVector = Vector3.new(
-									math.clamp(1+ RotationList.X/4,0.8,1.1),
-									math.clamp(1+ RotationList.Y/4,0.8,1.1),
-									math.clamp(1+ RotationList.Z/4,0.8,1.1)
-								)
-
-								task.spawn(function()		
-									Part.Size = Property.Size * scaleVector
-									local mesh = Part:FindFirstChildOfClass("SpecialMesh")
-									if mesh then
-										mesh.Scale = Property.Size * scaleVector
-									end
-								end)
-							end
-
-
-							Weld.C0 = CF *
-								Function.CFrameMultiply(
-									CFrame.new(
-										PositionList.X,
-										PositionList.Y,
-										PositionList.Z
-									),
-									{ X = scaleVector.X, Y = scaleVector.Y, Z = scaleVector.Z }
-								) *
-								CFrame.Angles(
-									RotationList.X,
-									RotationList.Y,
-									-RotationList.Z
-								)
-
-
-						end
-
-						PlayerData[PlayerName].CurrentPartList.BodyPartPhysics[Part].OriginCFrame = CurrentCFrame 
-					end
-				end)
-			end
-		end
-
-	end)
-
-
-
-
-	-- UI/core communication uses local BindableEvents, not replicated values.
-	local PlayerGui = Player:WaitForChild("PlayerGui")
-	local ControlsFolder = PlayerGui:FindFirstChild("UnavatarLocalControls")
-	if not ControlsFolder then
-		ControlsFolder = Instance.new("Folder")
-		ControlsFolder.Name = "UnavatarLocalControls"
-		ControlsFolder.Parent = PlayerGui
-	end
-
-	local controlNames = {"ToggleClothes","NextMorphAll","NextMorphLocal","ApplyToAll","ScaleUp","ScaleDown","BreastBounceUp","BreastBounceDown","ButtBounceUp","ButtBounceDown"}
-	local controlEvents = {}
-	for _, name in ipairs(controlNames) do
-		local event = ControlsFolder:FindFirstChild(name)
-		if not event then
-			event = Instance.new("BindableEvent")
-			event.Name = name
-			event.Parent = ControlsFolder
-		end
-		controlEvents[name] = event
-	end
-
-	local morphKeys = {}
-	for name in pairs(Function.PartListDefault()) do table.insert(morphKeys, name) end
-	table.sort(morphKeys)
 	local currentMorphIndex = table.find(morphKeys, "ClemonFemale") or 1
 
 	local function applyMorphToPlayer(targetPlayer, morphName)
