@@ -621,6 +621,119 @@ if exportReady then
     end)
 end
 
+
+-- Build a non-rotating ViewportFrame preview from the actual approved JSON.
+-- The player's current avatar is the rig base; JSON mesh/part entries are layered onto it.
+local AssetService = game:GetService("InsertService")
+local function previewEnum(value)
+    if type(value) == "table" and value.__unavatarEnum == true then
+        local enumType = Enum[value.enumType]
+        return enumType and enumType[value.name] or nil
+    end
+    return value
+end
+
+local function previewVector(value, fallback)
+    if type(value) ~= "table" then return fallback end
+    return Vector3.new(tonumber(value.x) or fallback.X, tonumber(value.y) or fallback.Y, tonumber(value.z) or fallback.Z)
+end
+
+local function previewCFrame(value)
+    if type(value) ~= "table" then return CFrame.new() end
+    local p, r = value.Position or {}, value.Rotation or {}
+    return CFrame.new(tonumber(p.x) or 0, tonumber(p.y) or 0, tonumber(p.z) or 0)
+        * CFrame.fromEulerAnglesYXZ(math.rad(tonumber(r.x) or 0), math.rad(tonumber(r.y) or 0), math.rad(tonumber(r.z) or 0))
+end
+
+local function buildPresetViewport(viewport, morph)
+    local character = player.Character
+    if not character then return false, "Character not loaded" end
+    local camera = Instance.new("Camera")
+    camera.Parent = viewport
+    viewport.CurrentCamera = camera
+    local world = Instance.new("WorldModel")
+    world.Parent = viewport
+    local cloneOk, rig = pcall(function() return character:Clone() end)
+    if not cloneOk or not rig then return false, "Avatar clone failed" end
+    for _, item in ipairs(rig:GetDescendants()) do
+        if item:IsA("Script") or item:IsA("LocalScript") then item:Destroy() end
+    end
+    rig.Parent = world
+    local root = rig:FindFirstChild("HumanoidRootPart") or rig:FindFirstChild("Torso") or rig:FindFirstChildWhichIsA("BasePart")
+    if not root then rig:Destroy(); return false, "Avatar has no preview root" end
+    local morphFolder = Instance.new("Folder")
+    morphFolder.Name = "PreviewMorph"
+    morphFolder.Parent = rig
+
+    local made, failed = 0, 0
+    for _, config in pairs(morph.Limbs or {}) do
+        if type(config) == "table" then
+            local bodyName = type(config.Parent) == "table" and config.Parent[1] or "Torso"
+            local bodyPart = rig:FindFirstChild(tostring(bodyName), true) or rig:FindFirstChild("Torso") or root
+            local object
+            if config.Instance == "Mesh" and type(config.MeshId) == "string" and config.MeshId ~= "" then
+                local ok, result = pcall(function()
+                    return AssetService:CreateMeshPartAsync(config.MeshId, Enum.CollisionFidelity.Box, Enum.RenderFidelity.Performance)
+                end)
+                if ok then object = result end
+            elseif config.Instance == "Part" then
+                object = Instance.new("Part")
+                object.Size = previewVector(config.Size, Vector3.new(1,1,1))
+                local shape = previewEnum(config.Shape)
+                if typeof(shape) == "EnumItem" then pcall(function() object.Shape = shape end) end
+                local mesh = config.Mesh
+                if type(mesh) == "table" then
+                    local special = Instance.new("SpecialMesh")
+                    special.MeshId = tostring(mesh.MeshId or "")
+                    special.TextureId = tostring(mesh.TextureId or "")
+                    special.Scale = previewVector(mesh.Scale, Vector3.new(1,1,1))
+                    local meshType = previewEnum(mesh.MeshType)
+                    if typeof(meshType) == "EnumItem" then pcall(function() special.MeshType = meshType end) end
+                    special.Parent = object
+                end
+            end
+            if object and bodyPart and bodyPart:IsA("BasePart") then
+                object.Name = tostring(config.Name or "MorphPart")
+                object.Anchored = false
+                object.CanCollide = false
+                object.CanTouch = false
+                object.CanQuery = false
+                object.Massless = true
+                object.Transparency = math.clamp(tonumber(config.Transparency) or 0, 0, 1)
+                local material = previewEnum(config.Material)
+                if typeof(material) == "EnumItem" then pcall(function() object.Material = material end) end
+                local color = config.Color
+                if type(color) == "string" then
+                    local rr, gg, bb = color:match("(%d+),%s*(%d+),%s*(%d+)")
+                    if rr then object.Color = Color3.fromRGB(tonumber(rr), tonumber(gg), tonumber(bb)) end
+                elseif type(color) == "table" then
+                    object.Color = Color3.new(tonumber(color.r) or 1, tonumber(color.g) or 1, tonumber(color.b) or 1)
+                end
+                object.CFrame = bodyPart.CFrame * previewCFrame(config.Joint and config.Joint.CFrame)
+                object.Parent = morphFolder
+                local weld = Instance.new("Weld")
+                weld.Part0 = bodyPart
+                weld.Part1 = object
+                weld.C0 = previewCFrame(config.Joint and config.Joint.CFrame)
+                weld.C1 = previewCFrame(config.Joint and config.Joint.CFrame1)
+                weld.Parent = object
+                made += 1
+            else
+                failed += 1
+                if object then object:Destroy() end
+            end
+        end
+    end
+
+    -- Frame the full avatar, with the same slight fixed three-quarter angle on every card.
+    local boxCFrame, boxSize = rig:GetBoundingBox()
+    local maxDimension = math.max(boxSize.X, boxSize.Y, boxSize.Z, 3)
+    local focus = boxCFrame.Position + Vector3.new(0, boxSize.Y * 0.05, 0)
+    camera.CFrame = CFrame.lookAt(focus + Vector3.new(maxDimension * 0.9, maxDimension * 0.12, maxDimension * 2.8), focus)
+    camera.FieldOfView = 35
+    return true, tostring(made) .. " mesh/part(s)" .. (failed > 0 and (" • " .. failed .. " unavailable") or "")
+end
+
 local function clearCommunityRows()
     for _, child in ipairs(communityScroll:GetChildren()) do
         if child:IsA("Frame") then child:Destroy() end
@@ -660,7 +773,7 @@ local function renderCommunityRows(filterText)
             or string.find(string.lower(preset.code), filter, 1, true) then
             shown += 1
             local row = Instance.new("Frame")
-            row.Size = UDim2.new(1, -4, 0, 48)
+            row.Size = UDim2.new(1, -4, 0, 112)
             row.BackgroundColor3 = Color3.fromRGB(43, 43, 43)
             row.BorderSizePixel = 0
             row.LayoutOrder = shown
@@ -670,9 +783,22 @@ local function renderCommunityRows(filterText)
             rowCorner.CornerRadius = UDim.new(0, 6)
             rowCorner.Parent = row
 
+            local preview = Instance.new("ViewportFrame")
+            preview.Name = "MorphPreview"
+            preview.Size = UDim2.new(0, 88, 0, 100)
+            preview.Position = UDim2.new(0, 5, 0, 6)
+            preview.BackgroundColor3 = Color3.fromRGB(25, 30, 45)
+            preview.BorderSizePixel = 0
+            preview.ZIndex = 33
+            preview.Parent = row
+            local previewCorner = Instance.new("UICorner")
+            previewCorner.CornerRadius = UDim.new(0, 5)
+            previewCorner.Parent = preview
+
             local nameLabel = Instance.new("TextLabel")
-            nameLabel.Size = UDim2.new(1, -105, 0, 23)
-            nameLabel.Position = UDim2.new(0, 8, 0, 3)
+            nameLabel.Size = UDim2.new(1, -205, 0, 23)
+            nameLabel.Position = UDim2.new(0, 101, 0, 12)
+            nameLabel.Position = UDim2.new(0, 101, 0, 12)
             nameLabel.BackgroundTransparency = 1
             nameLabel.Text = preset.name
             nameLabel.TextColor3 = Color3.new(1, 1, 1)
@@ -683,8 +809,8 @@ local function renderCommunityRows(filterText)
             nameLabel.Parent = row
 
             local codeLabel = Instance.new("TextLabel")
-            codeLabel.Size = UDim2.new(1, -105, 0, 18)
-            codeLabel.Position = UDim2.new(0, 8, 0, 25)
+            codeLabel.Size = UDim2.new(1, -205, 0, 18)
+            codeLabel.Position = UDim2.new(0, 101, 0, 38)
             codeLabel.BackgroundTransparency = 1
             codeLabel.Text = "Code: " .. preset.code
             codeLabel.TextColor3 = Color3.fromRGB(150, 195, 230)
@@ -695,8 +821,8 @@ local function renderCommunityRows(filterText)
             codeLabel.Parent = row
 
             local loadButton = Instance.new("TextButton")
-            loadButton.Size = UDim2.new(0, 84, 0, 32)
-            loadButton.Position = UDim2.new(1, -92, 0.5, -16)
+            loadButton.Size = UDim2.new(0, 84, 0, 30)
+            loadButton.Position = UDim2.new(1, -92, 1, -40)
             loadButton.BackgroundColor3 = Color3.fromRGB(80, 180, 255)
             loadButton.TextColor3 = Color3.fromRGB(20, 20, 20)
             loadButton.Font = Enum.Font.GothamBold
@@ -704,6 +830,57 @@ local function renderCommunityRows(filterText)
             loadButton.Text = "Load"
             loadButton.ZIndex = 33
             loadButton.Parent = row
+            task.spawn(function()
+                local ok, raw = pcall(function()
+                    return game:HttpGet(communityRawBase .. preset.filename)
+                end)
+                if not ok then
+                    local note = Instance.new("TextLabel")
+                    note.Size = UDim2.fromScale(1, 1)
+                    note.BackgroundTransparency = 1
+                    note.Text = "Preview\nunavailable"
+                    note.TextColor3 = Color3.fromRGB(190, 195, 210)
+                    note.TextSize = 10
+                    note.ZIndex = 34
+                    note.Parent = preview
+                    return
+                end
+                local decodedOk, encoded = pcall(function() return HttpService:JSONDecode(raw) end)
+                if not decodedOk or type(encoded) ~= "table" or type(encoded.Limbs) ~= "table" then return end
+                -- Restore the serializer's tagged enums and mixed-key tables for preview properties.
+                local function restore(value, depth)
+                    if depth > 24 or type(value) ~= "table" then return value end
+                    if value.__unavatarEnum == true then
+                        local enumType = Enum[value.enumType]
+                        return enumType and enumType[value.name] or nil
+                    end
+                    if value.__unavatarMixedTable == true and type(value.entries) == "table" then
+                        local result = {}
+                        for _, entry in ipairs(value.entries) do
+                            result[entry.key] = restore(entry.value, depth + 1)
+                        end
+                        return result
+                    end
+                    local result = {}
+                    for key, child in pairs(value) do result[key] = restore(child, depth + 1) end
+                    return result
+                end
+                local restoredOk, morph = pcall(function() return restore(encoded, 1) end)
+                if not restoredOk then return end
+                local previewOk, details = buildPresetViewport(preview, morph)
+                if previewOk then
+                    local hint = Instance.new("TextLabel")
+                    hint.Size = UDim2.new(1, 0, 0, 14)
+                    hint.Position = UDim2.new(0, 0, 1, -14)
+                    hint.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+                    hint.BackgroundTransparency = 0.3
+                    hint.Text = details
+                    hint.TextColor3 = Color3.new(1, 1, 1)
+                    hint.TextSize = 8
+                    hint.ZIndex = 35
+                    hint.Parent = preview
+                end
+            end)
             loadButton.Activated:Connect(function()
                 loadCommunityPreset(preset, loadButton)
             end)
