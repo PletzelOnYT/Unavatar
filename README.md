@@ -24,7 +24,7 @@
 
 ## 🌐 Community Features
 
-The optional community library, submission queue, moderation endpoints, Discord notifications, and live sync backend are documented in [`community-api/README.md`](community-api/README.md). The backend must be deployed and configured by the repository owner before these online features can work. The community client has an API URL placeholder in `CommunityClient.lua` that must be replaced with the deployed Worker URL.
+The optional community library, submission queue, moderation endpoints, Discord notifications, and live sync backend are documented in [`community-api/README.md`](community-api/README.md). The backend must be deployed and configured by the repository owner before these online features can work. The community client has an API URL placeholder in `CommunityClient.lua` that must be replaced with the deployed Worker URL. Users can submit the active morph or import an Unavatar-compatible JSON morph; the existing PartCacher flat export is not converted automatically yet.
 
 **Important:** executor clients can spoof their claimed Roblox identity and server identifiers. Live sync is a best-effort visual overlay, not trusted game state. Never put an admin token or Discord webhook URL in client code.
 
