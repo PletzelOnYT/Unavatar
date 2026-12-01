@@ -3793,12 +3793,34 @@ function run(Player)
 		elseif valueType == "table" then
 			if seen[value] then error("Morph data contains a cycle") end
 			seen[value] = true
-			local result = {}
-			for key, child in pairs(value) do
-				if typeof(key) ~= "string" and typeof(key) ~= "number" then
+			local hasStringKey, hasNumberKey = false, false
+			for key in pairs(value) do
+				if typeof(key) == "string" then
+					hasStringKey = true
+				elseif typeof(key) == "number" then
+					hasNumberKey = true
+				else
 					error("Morph data has an unsupported key")
 				end
-				result[key] = encodeMorphValue(child, depth + 1, seen)
+			end
+			local result
+			if hasStringKey and hasNumberKey then
+				-- JSON cannot reliably represent Luau tables with mixed key types.
+				-- Store mixed tables as an array of typed key/value pairs.
+				local entries = {}
+				for key, child in pairs(value) do
+					entries[#entries + 1] = {
+						keyType = typeof(key),
+						key = key,
+						value = encodeMorphValue(child, depth + 1, seen),
+					}
+				end
+				result = {__unavatarMixedTable = true, entries = entries}
+			else
+				result = {}
+				for key, child in pairs(value) do
+					result[key] = encodeMorphValue(child, depth + 1, seen)
+				end
 			end
 			seen[value] = nil
 			return result
@@ -3832,6 +3854,22 @@ function run(Player)
 			local enumValue = enumType and enumType[value.name]
 			if typeof(enumValue) ~= "EnumItem" then error("Morph contains an invalid enum value") end
 			return enumValue
+		end
+		if value.__unavatarMixedTable == true then
+			if typeof(value.entries) ~= "table" then error("Invalid mixed morph table") end
+			local mixed = {}
+			for _, entry in ipairs(value.entries) do
+				if typeof(entry) ~= "table" then error("Invalid mixed morph entry") end
+				local key = entry.key
+				if entry.keyType == "string" and typeof(key) == "string" then
+					mixed[key] = decodeMorphValue(entry.value, depth + 1, state)
+				elseif entry.keyType == "number" and typeof(key) == "number" and key % 1 == 0 then
+					mixed[key] = decodeMorphValue(entry.value, depth + 1, state)
+				else
+					error("Invalid mixed morph key")
+				end
+			end
+			return mixed
 		end
 		local result = {}
 		for key, child in pairs(value) do
