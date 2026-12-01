@@ -153,6 +153,7 @@ createMenuButton("🍈 Breast Bounce -", actionByLabel["🍈 Breast Bounce -"], 
 createMenuButton("🍑 Butt Bounce +", actionByLabel["🍑 Butt Bounce +"], 9)
 createMenuButton("🍑 Butt Bounce -", actionByLabel["🍑 Butt Bounce -"], 10)
 createMenuButton("📤 Share Current Morph", "ShareCurrentMorph", 11)
+createMenuButton("🌐 Community Avatars", "OpenCommunityAvatars", 12)
 
 -- Chat share panel: copy the generated payload and manually paste each line into chat.
 local sharePanel = Instance.new("Frame")
@@ -292,16 +293,323 @@ if shareReady then
         sharePanel.Visible = true
     end)
 end
+
 if chatStatus then
     chatStatus.Event:Connect(function(message)
         shareStatus.Text = tostring(message)
+        if communityStatus then communityStatus.Text = tostring(message) end
     end)
 end
+
+-- Approved community presets are read from the public GitHub folder on main.
+local HttpService = game:GetService("HttpService")
+local communityFolderApi = "https://api.github.com/repos/PletzelOnYT/Unavatar/contents/CommunityAvatars?ref=main"
+local communityRawBase = "https://raw.githubusercontent.com/PletzelOnYT/Unavatar/main/CommunityAvatars/"
+local communityPresets = {}
+
+local communityPanel = Instance.new("Frame")
+communityPanel.Name = "CommunityAvatarsPanel"
+communityPanel.Size = UDim2.new(0, 390, 0, 410)
+communityPanel.Position = UDim2.new(0.5, -195, 0.5, -205)
+communityPanel.BackgroundColor3 = Color3.fromRGB(24, 24, 24)
+communityPanel.BorderSizePixel = 0
+communityPanel.Visible = false
+communityPanel.ZIndex = 30
+communityPanel.Parent = screenGui
+local communityCorner = Instance.new("UICorner")
+communityCorner.CornerRadius = UDim.new(0, 10)
+communityCorner.Parent = communityPanel
+local communityStroke = Instance.new("UIStroke")
+communityStroke.Color = Color3.fromRGB(80, 180, 255)
+communityStroke.Thickness = 2
+communityStroke.Parent = communityPanel
+
+local communityTitle = Instance.new("TextLabel")
+communityTitle.Size = UDim2.new(1, -50, 0, 34)
+communityTitle.Position = UDim2.new(0, 12, 0, 5)
+communityTitle.BackgroundTransparency = 1
+communityTitle.Text = "Community Avatars"
+communityTitle.TextColor3 = Color3.new(1, 1, 1)
+communityTitle.Font = Enum.Font.GothamBold
+communityTitle.TextSize = 17
+communityTitle.TextXAlignment = Enum.TextXAlignment.Left
+communityTitle.ZIndex = 31
+communityTitle.Parent = communityPanel
+
+local closeCommunity = Instance.new("TextButton")
+closeCommunity.Size = UDim2.new(0, 30, 0, 28)
+closeCommunity.Position = UDim2.new(1, -38, 0, 6)
+closeCommunity.Text = "X"
+closeCommunity.TextColor3 = Color3.new(1, 1, 1)
+closeCommunity.BackgroundColor3 = Color3.fromRGB(65, 65, 65)
+closeCommunity.ZIndex = 31
+closeCommunity.Parent = communityPanel
+closeCommunity.Activated:Connect(function() communityPanel.Visible = false end)
+
+local communitySearch = Instance.new("TextBox")
+communitySearch.Size = UDim2.new(1, -112, 0, 30)
+communitySearch.Position = UDim2.new(0, 10, 0, 43)
+communitySearch.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
+communitySearch.TextColor3 = Color3.new(1, 1, 1)
+communitySearch.PlaceholderText = "Search name or preset code..."
+communitySearch.Text = ""
+communitySearch.ClearTextOnFocus = false
+communitySearch.Font = Enum.Font.Gotham
+communitySearch.TextSize = 12
+communitySearch.ZIndex = 31
+communitySearch.Parent = communityPanel
+
+local communityRefresh = Instance.new("TextButton")
+communityRefresh.Size = UDim2.new(0, 88, 0, 30)
+communityRefresh.Position = UDim2.new(1, -98, 0, 43)
+communityRefresh.BackgroundColor3 = Color3.fromRGB(80, 180, 255)
+communityRefresh.TextColor3 = Color3.fromRGB(20, 20, 20)
+communityRefresh.Font = Enum.Font.GothamBold
+communityRefresh.TextSize = 12
+communityRefresh.Text = "Refresh"
+communityRefresh.ZIndex = 31
+communityRefresh.Parent = communityPanel
+
+local communityStatus = Instance.new("TextLabel")
+communityStatus.Size = UDim2.new(1, -20, 0, 24)
+communityStatus.Position = UDim2.new(0, 10, 0, 78)
+communityStatus.BackgroundTransparency = 1
+communityStatus.Text = "Press Refresh to load approved presets."
+communityStatus.TextColor3 = Color3.fromRGB(185, 185, 185)
+communityStatus.Font = Enum.Font.Gotham
+communityStatus.TextSize = 11
+communityStatus.TextXAlignment = Enum.TextXAlignment.Left
+communityStatus.ZIndex = 31
+communityStatus.Parent = communityPanel
+
+local communityScroll = Instance.new("ScrollingFrame")
+communityScroll.Size = UDim2.new(1, -20, 1, -140)
+communityScroll.Position = UDim2.new(0, 10, 0, 105)
+communityScroll.BackgroundColor3 = Color3.fromRGB(32, 32, 32)
+communityScroll.BorderSizePixel = 0
+communityScroll.ScrollBarThickness = 5
+communityScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+communityScroll.ZIndex = 31
+communityScroll.Parent = communityPanel
+local communityList = Instance.new("UIListLayout")
+communityList.Padding = UDim.new(0, 5)
+communityList.SortOrder = Enum.SortOrder.LayoutOrder
+communityList.Parent = communityScroll
+local communityListPadding = Instance.new("UIPadding")
+communityListPadding.PaddingTop = UDim.new(0, 6)
+communityListPadding.PaddingLeft = UDim.new(0, 6)
+communityListPadding.PaddingRight = UDim.new(0, 6)
+communityListPadding.Parent = communityScroll
+
+local communityCodeBox = Instance.new("TextBox")
+communityCodeBox.Size = UDim2.new(0, 120, 0, 26)
+communityCodeBox.Position = UDim2.new(0, 10, 1, -29)
+communityCodeBox.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
+communityCodeBox.TextColor3 = Color3.new(1, 1, 1)
+communityCodeBox.PlaceholderText = "Preset code"
+communityCodeBox.Text = ""
+communityCodeBox.ClearTextOnFocus = false
+communityCodeBox.Font = Enum.Font.Code
+communityCodeBox.TextSize = 12
+communityCodeBox.ZIndex = 31
+communityCodeBox.Parent = communityPanel
+
+local communityLoadCode = Instance.new("TextButton")
+communityLoadCode.Size = UDim2.new(0, 100, 0, 26)
+communityLoadCode.Position = UDim2.new(0, 138, 1, -29)
+communityLoadCode.BackgroundColor3 = Color3.fromRGB(80, 180, 255)
+communityLoadCode.TextColor3 = Color3.fromRGB(20, 20, 20)
+communityLoadCode.Font = Enum.Font.GothamBold
+communityLoadCode.TextSize = 11
+communityLoadCode.Text = "Load Code"
+communityLoadCode.ZIndex = 31
+communityLoadCode.Parent = communityPanel
+
+local communityDiscordHint = Instance.new("TextLabel")
+communityDiscordHint.Size = UDim2.new(1, -250, 0, 28)
+communityDiscordHint.Position = UDim2.new(0, 246, 1, -30)
+communityDiscordHint.BackgroundTransparency = 1
+communityDiscordHint.Text = "Submit morphs on Discord for review."
+communityDiscordHint.TextColor3 = Color3.fromRGB(180, 180, 180)
+communityDiscordHint.Font = Enum.Font.Gotham
+communityDiscordHint.TextSize = 9
+communityDiscordHint.TextWrapped = true
+communityDiscordHint.ZIndex = 31
+communityDiscordHint.Parent = communityPanel
+
+local function clearCommunityRows()
+    for _, child in ipairs(communityScroll:GetChildren()) do
+        if child:IsA("Frame") then child:Destroy() end
+    end
+end
+
+local function renderCommunityRows(filterText)
+    clearCommunityRows()
+    local filter = string.lower(filterText or "")
+    local shown = 0
+    for _, preset in ipairs(communityPresets) do
+        if filter == "" or string.find(string.lower(preset.name), filter, 1, true)
+            or string.find(string.lower(preset.code), filter, 1, true) then
+            shown += 1
+            local row = Instance.new("Frame")
+            row.Size = UDim2.new(1, -4, 0, 48)
+            row.BackgroundColor3 = Color3.fromRGB(43, 43, 43)
+            row.BorderSizePixel = 0
+            row.LayoutOrder = shown
+            row.ZIndex = 32
+            row.Parent = communityScroll
+            local rowCorner = Instance.new("UICorner")
+            rowCorner.CornerRadius = UDim.new(0, 6)
+            rowCorner.Parent = row
+
+            local nameLabel = Instance.new("TextLabel")
+            nameLabel.Size = UDim2.new(1, -105, 0, 23)
+            nameLabel.Position = UDim2.new(0, 8, 0, 3)
+            nameLabel.BackgroundTransparency = 1
+            nameLabel.Text = preset.name
+            nameLabel.TextColor3 = Color3.new(1, 1, 1)
+            nameLabel.Font = Enum.Font.GothamBold
+            nameLabel.TextSize = 12
+            nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+            nameLabel.ZIndex = 33
+            nameLabel.Parent = row
+
+            local codeLabel = Instance.new("TextLabel")
+            codeLabel.Size = UDim2.new(1, -105, 0, 18)
+            codeLabel.Position = UDim2.new(0, 8, 0, 25)
+            codeLabel.BackgroundTransparency = 1
+            codeLabel.Text = "Code: " .. preset.code
+            codeLabel.TextColor3 = Color3.fromRGB(150, 195, 230)
+            codeLabel.Font = Enum.Font.Code
+            codeLabel.TextSize = 10
+            codeLabel.TextXAlignment = Enum.TextXAlignment.Left
+            codeLabel.ZIndex = 33
+            codeLabel.Parent = row
+
+            local loadButton = Instance.new("TextButton")
+            loadButton.Size = UDim2.new(0, 84, 0, 32)
+            loadButton.Position = UDim2.new(1, -92, 0.5, -16)
+            loadButton.BackgroundColor3 = Color3.fromRGB(80, 180, 255)
+            loadButton.TextColor3 = Color3.fromRGB(20, 20, 20)
+            loadButton.Font = Enum.Font.GothamBold
+            loadButton.TextSize = 11
+            loadButton.Text = "Load"
+            loadButton.ZIndex = 33
+            loadButton.Parent = row
+            loadButton.Activated:Connect(function()
+                loadButton.Text = "Loading..."
+                task.spawn(function()
+                    local ok, rawJson = pcall(function()
+                        return game:HttpGet(communityRawBase .. preset.filename)
+                    end)
+                    if not ok or type(rawJson) ~= "string" then
+                        communityStatus.Text = "Download failed: " .. preset.filename
+                        loadButton.Text = "Load"
+                        return
+                    end
+                    local importEvent = controls:FindFirstChild("ImportCommunityMorph")
+                    if not importEvent or not importEvent:IsA("BindableEvent") then
+                        communityStatus.Text = "Unavatar core is missing the community import handler."
+                        loadButton.Text = "Load"
+                        return
+                    end
+                    importEvent:Fire(rawJson, preset.code, preset.name)
+                    communityStatus.Text = "Sent " .. preset.name .. " to the morph validator..."
+                    loadButton.Text = "Load"
+                end)
+            end)
+        end
+    end
+    communityScroll.CanvasSize = UDim2.new(0, 0, 0, communityList.AbsoluteContentSize.Y + 14)
+    if shown == 0 then
+        communityStatus.Text = filter == "" and "No approved community avatars found." or "No matching presets."
+    else
+        communityStatus.Text = tostring(shown) .. " approved preset(s)."
+    end
+end
+
+local function refreshCommunityPresets()
+    communityStatus.Text = "Loading approved presets from GitHub..."
+    communityRefresh.Text = "..."
+    task.spawn(function()
+        local ok, response = pcall(function()
+            return game:HttpGet(communityFolderApi)
+        end)
+        if not ok then
+            communityStatus.Text = "GitHub request failed. Check executor HTTP access."
+            communityRefresh.Text = "Refresh"
+            return
+        end
+        local decodedOk, entries = pcall(function() return HttpService:JSONDecode(response) end)
+        if not decodedOk or type(entries) ~= "table" then
+            communityStatus.Text = "Could not read the GitHub preset folder."
+            communityRefresh.Text = "Refresh"
+            return
+        end
+        local nextPresets = {}
+        for _, entry in ipairs(entries) do
+            if type(entry) == "table" and type(entry.name) == "string" then
+                local characterName, presetCode = string.match(entry.name, "^([%w_-]+)___([%w_-]+)%.json$")
+                if characterName and presetCode and entry.type == "file" then
+                    characterName = string.gsub(characterName, "_", " ")
+                    table.insert(nextPresets, {
+                        name = characterName,
+                        code = presetCode,
+                        filename = entry.name,
+                    })
+                end
+            end
+        end
+        table.sort(nextPresets, function(a, b) return string.lower(a.name) < string.lower(b.name) end)
+        communityPresets = nextPresets
+        renderCommunityRows(communitySearch.Text)
+        communityRefresh.Text = "Refresh"
+    end)
+end
+
+communityRefresh.Activated:Connect(refreshCommunityPresets)
+communitySearch:GetPropertyChangedSignal("Text"):Connect(function()
+    renderCommunityRows(communitySearch.Text)
+end)
+communityLoadCode.Activated:Connect(function()
+    local requested = string.lower(string.gsub(communityCodeBox.Text, "^%s*(.-)%s*$", "%1"))
+    for _, preset in ipairs(communityPresets) do
+        if string.lower(preset.code) == requested then
+            communityPanel.Visible = true
+            renderCommunityRows(preset.code)
+            for _, child in ipairs(communityScroll:GetChildren()) do
+                if child:IsA("Frame") then
+                    local label = child:FindFirstChildOfClass("TextLabel")
+                    if label and label.Text == preset.name then
+                        local button = child:FindFirstChildOfClass("TextButton")
+                        if button then button:Activate() end
+                        break
+                    end
+                end
+            end
+            return
+        end
+    end
+    communityStatus.Text = requested == "" and "Enter a preset code first." or "Preset code not found. Refresh the list."
+end)
+
 
 -- Auto-resize menu frame to fit all buttons perfectly
 listLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
     menuFrame.Size = UDim2.new(0, 160, 0, listLayout.AbsoluteContentSize.Y + 12)
 end)
+
+-- Community section is opened by its dedicated menu button.
+local originalCreateMenuButton = createMenuButton
+-- Open the panel when the community button is pressed (without changing core controls).
+for _, candidate in ipairs(menuFrame:GetChildren()) do
+    if candidate:IsA("TextButton") and string.find(candidate.Text, "Community Avatars", 1, true) then
+        candidate.Activated:Connect(function()
+            communityPanel.Visible = not communityPanel.Visible
+            if communityPanel.Visible and #communityPresets == 0 then refreshCommunityPresets() end
+        end)
+    end
+end
 
 -- Toggle menu visibility on main button click
 local isMenuOpen = false
