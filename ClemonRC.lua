@@ -3736,7 +3736,7 @@ function run(Player)
 		ControlsFolder.Parent = PlayerGui
 	end
 
-	local controlNames = {"ToggleClothes","NextMorphAll","NextMorphLocal","ApplyToAll","ScaleUp","ScaleDown","BreastBounceUp","BreastBounceDown","ButtBounceUp","ButtBounceDown"}
+	local controlNames = {"ToggleClothes","NextMorphAll","NextMorphLocal","ApplyToAll","ScaleUp","ScaleDown","BreastBounceUp","BreastBounceDown","ButtBounceUp","ButtBounceDown","ShareCurrentMorph"}
 	local controlEvents = {}
 	for _, name in ipairs(controlNames) do
 		local event = ControlsFolder:FindFirstChild(name)
@@ -3746,6 +3746,184 @@ function run(Player)
 			event.Parent = ControlsFolder
 		end
 		controlEvents[name] = event
+	end
+
+	-- Manual chat sharing: the player copies the generated lines themselves.
+	-- The receiver imports data only; chat text is never executed as Lua.
+	local HttpService = game:GetService("HttpService")
+	local chatSync
+	local chatSyncOk, chatSyncResult = pcall(function()
+		local source = game:HttpGet("https://raw.githubusercontent.com/PletzelOnYT/Unavatar/feature/manual-chat-morph-poc/ChatMorphSync.lua")
+		local chunk, compileError = loadstring(source)
+		if not chunk then error(compileError) end
+		return chunk()
+	end)
+	if chatSyncOk then
+		chatSync = chatSyncResult
+	else
+		warn("Unavatar: chat morph sync module could not load: " .. tostring(chatSyncResult))
+	end
+
+	local shareReady = ControlsFolder:FindFirstChild("ChatMorphShareReady")
+	if not shareReady then
+		shareReady = Instance.new("BindableEvent")
+		shareReady.Name = "ChatMorphShareReady"
+		shareReady.Parent = ControlsFolder
+	end
+	local chatStatus = ControlsFolder:FindFirstChild("ChatMorphStatus")
+	if not chatStatus then
+		chatStatus = Instance.new("BindableEvent")
+		chatStatus.Name = "ChatMorphStatus"
+		chatStatus.Parent = ControlsFolder
+	end
+
+	local enumAllowlist = {
+		Material = true,
+		PartType = true,
+		MeshType = true,
+		NormalId = true,
+	}
+	local function encodeMorphValue(value, depth, seen)
+		if depth > 24 then error("Morph data is nested too deeply") end
+		local valueType = typeof(value)
+		if valueType == "EnumItem" then
+			local enumType = tostring(value.EnumType):match("^Enum%.(.+)$")
+			if not enumType or not enumAllowlist[enumType] then error("Unsupported enum type") end
+			return {__unavatarEnum = true, enumType = enumType, name = value.Name}
+		elseif valueType == "table" then
+			if seen[value] then error("Morph data contains a cycle") end
+			seen[value] = true
+			local result = {}
+			for key, child in pairs(value) do
+				if typeof(key) ~= "string" and typeof(key) ~= "number" then
+					error("Morph data has an unsupported key")
+				end
+				result[key] = encodeMorphValue(child, depth + 1, seen)
+			end
+			seen[value] = nil
+			return result
+		elseif valueType == "string" or valueType == "number" or valueType == "boolean" then
+			if valueType == "number" and (value ~= value or value == math.huge or value == -math.huge) then
+				error("Morph data contains a non-finite number")
+			end
+			return value
+		elseif value == nil then
+			return nil
+		end
+		error("Unsupported morph value type: " .. valueType)
+	end
+
+	local function decodeMorphValue(value, depth, state)
+		if depth > 24 then error("Morph data is nested too deeply") end
+		if typeof(value) ~= "table" then
+			if typeof(value) == "string" and #value > 2048 then error("Morph string is too long") end
+			if typeof(value) == "number" and (value ~= value or value == math.huge or value == -math.huge) then
+				error("Morph contains an invalid number")
+			end
+			return value
+		end
+		state.nodes += 1
+		if state.nodes > 12000 then error("Morph contains too many values") end
+		if value.__unavatarEnum == true then
+			if not enumAllowlist[value.enumType] or typeof(value.name) ~= "string" then
+				error("Morph contains an unsupported enum")
+			end
+			local enumType = Enum[value.enumType]
+			local enumValue = enumType and enumType[value.name]
+			if typeof(enumValue) ~= "EnumItem" then error("Morph contains an invalid enum value") end
+			return enumValue
+		end
+		local result = {}
+		for key, child in pairs(value) do
+			if typeof(key) ~= "string" and typeof(key) ~= "number" then error("Invalid morph key") end
+			result[key] = decodeMorphValue(child, depth + 1, state)
+		end
+		return result
+	end
+
+	local allowedMorphSections = {Limbs=true, Main=true, Vaginas=true, Breasts=true, Butts=true, NoUV=true}
+	local allowedMorphFunctions = {
+		BreastUVPhysics=true, AreolaDecalCreate=true, BreastPhysics=true,
+		createSurfaceAppearance=true, ButtPhysics=true,
+	}
+	local function validateMorphConfig(morph)
+		if typeof(morph) ~= "table" or typeof(morph.Limbs) ~= "table" then
+			error("The received data is not an Unavatar morph")
+		end
+		for key, section in pairs(morph) do
+			if not allowedMorphSections[key] then error("Unknown morph section: " .. tostring(key)) end
+			if key ~= "NoUV" and typeof(section) ~= "table" then error("Invalid morph section") end
+		end
+		local function inspect(value, depth)
+			if depth > 24 then error("Morph data is too deeply nested") end
+			if typeof(value) ~= "table" then return end
+			if value.Function ~= nil then
+				local funcs = value.Function
+				if typeof(funcs) == "string" then
+					if funcs ~= "" and not allowedMorphFunctions[funcs] then error("Unsupported morph hook") end
+				elseif typeof(funcs) == "table" then
+					for key, name in pairs(funcs) do
+						local functionName = typeof(key) == "number" and name or key
+						if typeof(functionName) ~= "string" or not allowedMorphFunctions[functionName] then
+							error("Unsupported morph hook")
+						end
+					end
+				else
+					error("Invalid morph hook data")
+				end
+			end
+			for _, child in pairs(value) do inspect(child, depth + 1) end
+		end
+		inspect(morph, 1)
+	end
+
+	if chatSync then
+		local stopChatListener
+		local function startChatListener()
+			if stopChatListener then stopChatListener() end
+			local ok, result = pcall(function()
+				return chatSync.Listen(function(encodedMorph, codeName, senderUserId)
+					local valid, decodedMorph = pcall(function()
+						local restored = decodeMorphValue(encodedMorph, 1, {nodes = 0})
+						validateMorphConfig(restored)
+						return restored
+					end)
+					if not valid then
+						warn("Unavatar: rejected received morph " .. tostring(codeName) .. ": " .. tostring(decodedMorph))
+						chatStatus:Fire("Rejected invalid morph " .. tostring(codeName))
+						return
+					end
+					if not Player.Character then return end
+					PlayerData[Player.Name].SelectedMorph = decodedMorph
+					Function.CharacterExecute(Player.Character, Player.Name)
+					chatStatus:Fire("Imported " .. tostring(codeName) .. " from user " .. tostring(senderUserId))
+				end, function(message)
+					chatStatus:Fire(message)
+				end)
+			end)
+			if ok then
+				stopChatListener = result
+				chatStatus:Fire("Chat morph receiver is on")
+			else
+				chatStatus:Fire("Chat receiver unavailable: " .. tostring(result))
+			end
+		end
+		startChatListener()
+		controlEvents.ShareCurrentMorph.Event:Connect(function()
+			local selected = PlayerData[Player.Name] and PlayerData[Player.Name].SelectedMorph
+			if not selected then chatStatus:Fire("No active morph to share"); return end
+			local ok, packetOrError = pcall(function()
+				local safeData = encodeMorphValue(selected, 1, {})
+				validateMorphConfig(selected)
+				return chatSync.CreateMessages(safeData)
+			end)
+			if not ok then
+				chatStatus:Fire("Could not prepare morph: " .. tostring(packetOrError))
+				return
+			end
+			shareReady:Fire(packetOrError.CodeName, packetOrError.Messages)
+			chatStatus:Fire("Ready to share: " .. packetOrError.CodeName)
+		end)
 	end
 
 	local morphKeys = {}
@@ -3887,6 +4065,7 @@ function run(Player)
 		if physicsConnection then physicsConnection:Disconnect() end
 		for _, connection in ipairs(controlConnections) do connection:Disconnect() end
 		if stopConnection then stopConnection:Disconnect() end
+		if stopChatListener then stopChatListener(); stopChatListener = nil end
 	end
 	stopConnection = StopEvent.Event:Connect(stopController)
 
