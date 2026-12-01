@@ -3509,12 +3509,20 @@ function run(Player)
 				table.insert(PlayerData[Data].CurrentPartList.Organ,Part)
 			end
 			for Name, Property in pairs(R6_2_R15) do
-				local Joint = Instance.new("Motor6D",Character[Property["Part0"]])
-				Joint.Name = Name
-				Joint.C0 = Property["C0"]
-				Joint.C1 = Property["C1"]
-				Joint.Part0 = Character[Property["Part0"]]
-				Joint.Part1 = Character[Property["Part1"]]
+				local part0 = Character:FindFirstChild(Property["Part0"])
+				local part1 = Character:FindFirstChild(Property["Part1"])
+				if part0 and part1 then
+					local Joint = Instance.new("Motor6D")
+					Joint.Name = Name
+					Joint.C0 = Property["C0"]
+					Joint.C1 = Property["C1"]
+					Joint.Part0 = part0
+					Joint.Part1 = part1
+					Joint.Parent = part0
+					table.insert(PlayerData[Data].CurrentPartList.Organ, Joint)
+				else
+					warn("Unavatar: could not build R15 joint " .. Name)
+				end
 			end
 		end
 	end
