@@ -5,6 +5,8 @@
 [![Status](https://img.shields.io/badge/Status-Active-green)](https://github.com/PletzelOnYT/Unavatar)
 [![License](https://img.shields.io/badge/License-MIT-lightgrey)](https://github.com/PletzelOnYT/Unavatar)
 
+> ⚠️ **WARNING:** This script includes anatomical morphing features (e.g., boobs, etc.). **BEWARE.**
+
 ---
 
 ## 🙌 Credits & Origins
