@@ -91,7 +91,7 @@ The codename is a label, not a lookup key: every message line contains part of t
 ### Limitations
 - Requires Roblox `TextChatService` chat. Legacy/custom chat implementations and experiences with restricted chat may not work.
 - Roblox moderation/filtering may alter or block the encoded payload. Each numbered line must arrive intact.
-- Large morphs require multiple messages. The transport has a 6,000-byte JSON cap and a numbered chunk limit.
+- Large morphs require multiple messages. The transport compresses the JSON payload before Base64 encoding, with a 24,000-byte JSON cap and a numbered chunk limit.
 - Anyone who can read and copy a public payload can import it. A private whisper is preferable where supported; a code name is not encryption or authentication.
 - This is client-side visual sharing only. It does not change server-authoritative character data.
 - No Roblox Studio, Delta, or live-server runtime test has been performed.
