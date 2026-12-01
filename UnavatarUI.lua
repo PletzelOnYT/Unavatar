@@ -1,5 +1,5 @@
 -- 1. Load the Unavatar repository script
-loadstring(game:HttpGet("https://raw.githubusercontent.com/PletzelOnYT/Unavatar/main/ClemonRC.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/PletzelOnYT/Unavatar/chatgpt/local-only-repair/ClemonRC.lua"))()
 
 -- 2. UI Setup
 local player = game.Players.LocalPlayer
@@ -18,13 +18,15 @@ screenGui.DisplayOrder = 999
 screenGui.Parent = playerGui
 
 -- Main Draggable Button (Toggle)
-local mainFrame = Instance.new("Frame")
+local mainFrame = Instance.new("TextButton")
 mainFrame.Name = "MainFrame"
 mainFrame.Size = UDim2.new(0, 60, 0, 60)
 mainFrame.Position = UDim2.new(0.9, 0, 0.8, 0)
 mainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
 mainFrame.BorderSizePixel = 0
 mainFrame.Active = true
+mainFrame.AutoButtonColor = false
+mainFrame.Text = ""
 mainFrame.Parent = screenGui
 
 local corner = Instance.new("UICorner")
@@ -77,7 +79,23 @@ padding.PaddingBottom = UDim.new(0, 6)
 padding.Parent = menuFrame
 
 -- Function to create styled menu buttons
-local function createMenuButton(text, keyCode, layoutOrder)
+local controls = playerGui:WaitForChild("UnavatarLocalControls", 20)
+if not controls then error("Unavatar core did not create its local controls folder.") end
+
+local actionByLabel = {
+    ["👕 Toggle Clothes"] = "ToggleClothes",
+    ["🔄 Next Morph (All)"] = "NextMorphAll",
+    ["👤 Morph Only Me"] = "NextMorphLocal",
+    ["👥 Apply to All"] = "ApplyToAll",
+    ["➕ Scale Up"] = "ScaleUp",
+    ["➖ Scale Down"] = "ScaleDown",
+    ["🍈 Breast Bounce +"] = "BreastBounceUp",
+    ["🍈 Breast Bounce -"] = "BreastBounceDown",
+    ["🍑 Butt Bounce +"] = "ButtBounceUp",
+    ["🍑 Butt Bounce -"] = "ButtBounceDown",
+}
+
+local function createMenuButton(text, actionName, layoutOrder)
     local btn = Instance.new("TextButton")
     btn.Name = text .. "Btn"
     btn.Size = UDim2.new(1, -12, 0, 32)
@@ -103,35 +121,37 @@ local function createMenuButton(text, keyCode, layoutOrder)
         btn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
     end)
     
-    -- Click action (simulates the keybind the Unavatar script listens for)
-    btn.MouseButton1Click:Connect(function()
-        local VirtualInputManager = game:GetService("VirtualInputManager")
-        VirtualInputManager:SendKeyEvent(true, keyCode, false, game)
-        task.wait(0.05)
-        VirtualInputManager:SendKeyEvent(false, keyCode, false, game)
-        
-        -- Visual click feedback
+    btn.Activated:Connect(function()
+        local event = controls:FindFirstChild(actionName)
+        if event and event:IsA("BindableEvent") then
+            event:Fire()
+        else
+            warn("Unavatar UI: missing action " .. actionName)
+        end
         btn.BackgroundColor3 = Color3.fromRGB(80, 180, 255)
         btn.TextColor3 = Color3.fromRGB(25, 25, 25)
-        task.wait(0.15)
-        btn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
-        btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        task.delay(0.15, function()
+            if btn.Parent then
+                btn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+                btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+            end
+        end)
     end)
     
     return btn
 end
 
 -- 3. Create Buttons mapped to Unavatar's features
-createMenuButton("👕 Toggle Clothes", Enum.KeyCode.C, 1)
-createMenuButton("🔄 Next Morph (All)", Enum.KeyCode.P, 2)
-createMenuButton("👤 Morph Only Me", Enum.KeyCode.M, 3)
-createMenuButton("👥 Apply to All", Enum.KeyCode.B, 4)
-createMenuButton("➕ Scale Up", Enum.KeyCode.RightBracket, 5)
-createMenuButton("➖ Scale Down", Enum.KeyCode.LeftBracket, 6)
-createMenuButton("🍈 Breast Bounce +", Enum.KeyCode.Semicolon, 7)
-createMenuButton("🍈 Breast Bounce -", Enum.KeyCode.Quote, 8)
-createMenuButton("🍑 Butt Bounce +", Enum.KeyCode.Period, 9)
-createMenuButton("🍑 Butt Bounce -", Enum.KeyCode.Slash, 10)
+createMenuButton("👕 Toggle Clothes", actionByLabel["👕 Toggle Clothes"], 1)
+createMenuButton("🔄 Next Morph (All)", actionByLabel["🔄 Next Morph (All)"], 2)
+createMenuButton("👤 Morph Only Me", actionByLabel["👤 Morph Only Me"], 3)
+createMenuButton("👥 Apply to All", actionByLabel["👥 Apply to All"], 4)
+createMenuButton("➕ Scale Up", actionByLabel["➕ Scale Up"], 5)
+createMenuButton("➖ Scale Down", actionByLabel["➖ Scale Down"], 6)
+createMenuButton("🍈 Breast Bounce +", actionByLabel["🍈 Breast Bounce +"], 7)
+createMenuButton("🍈 Breast Bounce -", actionByLabel["🍈 Breast Bounce -"], 8)
+createMenuButton("🍑 Butt Bounce +", actionByLabel["🍑 Butt Bounce +"], 9)
+createMenuButton("🍑 Butt Bounce -", actionByLabel["🍑 Butt Bounce -"], 10)
 
 -- Auto-resize menu frame to fit all buttons perfectly
 listLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
@@ -140,7 +160,7 @@ end)
 
 -- Toggle menu visibility on main button click
 local isMenuOpen = false
-mainFrame.MouseButton1Click:Connect(function()
+mainFrame.Activated:Connect(function()
     isMenuOpen = not isMenuOpen
     menuFrame.Visible = isMenuOpen
     if isMenuOpen then
