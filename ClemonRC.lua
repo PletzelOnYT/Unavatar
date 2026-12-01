@@ -2907,7 +2907,7 @@ function run(Player)
 		local Decal = Instance.new("Decal", ObjectInstance)
 		Decal.Color3 = Color3.fromRGB(110, 110, 111)
 		Decal.Texture = "http://www.roblox.com/asset/?id=9065282081"
-		Decal.Face = "Right"
+		Decal.Face = Enum.NormalId.Right
 		Decal.Name = "Areola Decal"
 		PlayerData[Data].CurrentPartList.AreolaDecal[Decal] = ObjectInstance
 
@@ -2920,14 +2920,20 @@ function run(Player)
 		pcall(function()
 		if not RunService:IsStudio() then
 			local ColorMap, Color = Data2["ColorMap"],Data2["Color"]
-			if Color == "Dark" then
-				Color = Function.createSurfaceAppearance(ObjectInstance.Color,0.35)
+			if not ObjectInstance:IsA("MeshPart") then
+				warn("Unavatar: SurfaceAppearance requires a MeshPart: " .. ObjectInstance:GetFullName())
+				return
 			end
-			local SurfaceAppearance = Instance.new("SurfaceAppearance", ObjectInstance)
+			if Color == "Dark" then
+				Color = ObjectInstance.Color:Lerp(Color3.new(0, 0, 0), 0.35)
+			end
+			if typeof(Color) ~= "Color3" then Color = ObjectInstance.Color end
+			local SurfaceAppearance = Instance.new("SurfaceAppearance")
+			SurfaceAppearance.Name = "SurfaceAppearance"
 			SurfaceAppearance.Color3 = Color
 			SurfaceAppearance.ColorMap = ColorMap
-			SurfaceAppearance.Name = "SurfaceAppearance"
 			SurfaceAppearance.AlphaMode = Enum.AlphaMode.Overlay
+			SurfaceAppearance.Parent = ObjectInstance
 		else
 			warn("Studio Runtime Detected - Surface Appearance Invalid!")
 			return nil
@@ -3232,7 +3238,7 @@ function run(Player)
 				PARENT[1] = "Torso"
 			end
 			local BodyPart = Character.Morph:FindFirstChild(PARENT[1])
-			if BodyPartSize[BodyPart] == nil then
+			if not BodyPart or BodyPartSize[BodyPart.Name] == nil then
 				BodyPart = Character.Torso
 			end
 			if BodyPart then
@@ -3278,17 +3284,22 @@ function run(Player)
 				end
 
 				if INSTANCE == "Mesh" then
-					ObjectInstance = IS:CreateMeshPartAsync(MESHID, Enum.CollisionFidelity.Box, Enum.RenderFidelity.Performance)
-					if TEXTUREID ~= nil then
-						ObjectInstance.TextureID = TEXTUREID
+					local ok, result = pcall(function()
+						return IS:CreateMeshPartAsync(MESHID, Enum.CollisionFidelity.Box, Enum.RenderFidelity.Performance)
+					end)
+					if not ok or not result then
+						warn("Unavatar: failed to create mesh " .. tostring(MESHID) .. ": " .. tostring(result))
+						return
 					end
+					ObjectInstance = result
+					if TEXTUREID ~= nil then ObjectInstance.TextureID = TEXTUREID end
 				end
 
 				if INSTANCE == "Part" then
 					local MeshConfig = PartConfig["Mesh"]
 
 					ObjectInstance = Instance.new("Part")
-					ObjectInstance.Shape = SHAPE
+					if SHAPE ~= nil then ObjectInstance.Shape = SHAPE end
 
 					if MeshConfig ~= nil then
 						local Mesh = Instance.new("SpecialMesh",ObjectInstance)
