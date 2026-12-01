@@ -271,7 +271,7 @@ export default {
           const source = await env.MORPH_DATA.get(row.object_key);
           if (!source) return error("Submission data is missing.", 503);
           const objectKey = "morphs/" + id + ".json";
-          await env.MORPH_DATA.put(objectKey, source.body, { httpMetadata: { contentType: "application/json" } });
+          await env.MORPH_DATA.put(objectKey, await source.arrayBuffer(), { httpMetadata: { contentType: "application/json" } });
           await env.DB.batch([
             env.DB.prepare("INSERT INTO morphs (id,name,author_name,description,object_key,created_at) VALUES (?,?,?,?,?,?)")
               .bind(id,row.name,row.author_name,row.description,objectKey,new Date().toISOString()),
