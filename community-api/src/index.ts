@@ -108,7 +108,7 @@ function validateTree(root: unknown, maxBytes: number): void {
             }
           }
         }
-        if (key === "Instance" && value[key] !== "Part" && value[key] !== "Mesh" && value[key] !== "Model") throw new Error("Morph contains an unsupported instance type.");
+        if (key === "Instance" && value[key] !== "Part" && value[key] !== "Mesh") throw new Error("Morph contains an unsupported instance type.");
         visit(value[key], depth + 1);
       }
       return;
