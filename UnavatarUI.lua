@@ -850,3 +850,225 @@ UserInputService.InputEnded:Connect(function(input)
 end)
 
 print("✅ Unavatar UI loaded successfully! Click the 'U' button to open the control panel.")
+
+
+-- Bottom-docked browser redesign (viewport previews use the actual local character).
+local TweenService = game:GetService("TweenService")
+local bottomDock = Instance.new("Frame")
+bottomDock.Name = "UnavatarBottomDock"
+bottomDock.AnchorPoint = Vector2.new(0.5, 1)
+bottomDock.Position = UDim2.new(0.5, 0, 1, -14)
+bottomDock.Size = UDim2.new(0, 360, 0, 58)
+bottomDock.BackgroundColor3 = Color3.fromRGB(18, 19, 24)
+bottomDock.BorderSizePixel = 0
+bottomDock.ZIndex = 100
+bottomDock.Parent = screenGui
+local dockCorner = Instance.new("UICorner")
+dockCorner.CornerRadius = UDim.new(0, 15)
+dockCorner.Parent = bottomDock
+local dockStroke = Instance.new("UIStroke")
+dockStroke.Color = Color3.fromRGB(67, 70, 82)
+dockStroke.Thickness = 1
+dockStroke.Parent = bottomDock
+
+local dockLayout = Instance.new("UIListLayout")
+dockLayout.FillDirection = Enum.FillDirection.Horizontal
+dockLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+dockLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+dockLayout.Padding = UDim.new(0, 8)
+dockLayout.Parent = bottomDock
+local dockPadding = Instance.new("UIPadding")
+dockPadding.PaddingLeft = UDim.new(0, 10)
+dockPadding.PaddingRight = UDim.new(0, 10)
+dockPadding.Parent = bottomDock
+
+local function dockButton(label, glyph, order)
+    local button = Instance.new("TextButton")
+    button.Name = label .. "DockButton"
+    button.LayoutOrder = order
+    button.Size = UDim2.fromOffset(48, 42)
+    button.BackgroundColor3 = Color3.fromRGB(34, 36, 44)
+    button.BorderSizePixel = 0
+    button.Text = glyph .. "\\n" .. label
+    button.TextColor3 = Color3.fromRGB(232, 234, 240)
+    button.TextSize = 10
+    button.Font = Enum.Font.GothamMedium
+    button.AutoButtonColor = false
+    button.ZIndex = 101
+    button.Parent = bottomDock
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, 10)
+    c.Parent = button
+    button.MouseEnter:Connect(function()
+        TweenService:Create(button, TweenInfo.new(0.12), {BackgroundColor3 = Color3.fromRGB(66, 69, 82)}):Play()
+    end)
+    button.MouseLeave:Connect(function()
+        TweenService:Create(button, TweenInfo.new(0.12), {BackgroundColor3 = Color3.fromRGB(34, 36, 44)}):Play()
+    end)
+    return button
+end
+
+-- Move the existing feature panels above the dock instead of replacing their handlers.
+menuFrame.AnchorPoint = Vector2.new(0.5, 1)
+menuFrame.Position = UDim2.new(0.5, 0, 1, -84)
+menuFrame.Size = UDim2.new(0, 620, 0, 360)
+menuFrame.BackgroundColor3 = Color3.fromRGB(22, 23, 29)
+menuStroke.Color = Color3.fromRGB(67, 70, 82)
+menuHeader.BackgroundColor3 = Color3.fromRGB(29, 31, 39)
+menuHeaderTitle.Text = "UNAVATAR  /  MORPH STUDIO"
+menuContent.Size = UDim2.new(0, 390, 1, -44)
+listLayout.CellSize = UDim2.new(0, 188, 0, 38)
+listLayout.CellPadding = UDim2.new(0, 7, 0, 7)
+infoPanel.Position = UDim2.new(0, 408, 0, 38)
+infoPanel.Size = UDim2.new(1, -416, 1, -46)
+infoPanel.BackgroundColor3 = Color3.fromRGB(29, 31, 39)
+
+-- A fixed-angle 3D card for the currently applied character.
+local previewCard = Instance.new("Frame")
+previewCard.Name = "CurrentMorphPreviewCard"
+previewCard.Size = UDim2.new(0, 220, 0, 274)
+previewCard.Position = UDim2.new(1, -232, 0, 46)
+previewCard.BackgroundColor3 = Color3.fromRGB(16, 17, 22)
+previewCard.BorderSizePixel = 0
+previewCard.ZIndex = 8
+previewCard.Parent = menuFrame
+local previewCorner = Instance.new("UICorner")
+previewCorner.CornerRadius = UDim.new(0, 10)
+previewCorner.Parent = previewCard
+local previewStroke = Instance.new("UIStroke")
+previewStroke.Color = Color3.fromRGB(58, 62, 74)
+previewStroke.Parent = previewCard
+
+local previewTitle = Instance.new("TextLabel")
+previewTitle.Size = UDim2.new(1, -16, 0, 24)
+previewTitle.Position = UDim2.new(0, 8, 0, 7)
+previewTitle.BackgroundTransparency = 1
+previewTitle.Text = "CURRENT MORPH"
+previewTitle.TextColor3 = Color3.fromRGB(240, 241, 245)
+previewTitle.Font = Enum.Font.GothamBold
+previewTitle.TextSize = 11
+previewTitle.TextXAlignment = Enum.TextXAlignment.Left
+previewTitle.ZIndex = 9
+previewTitle.Parent = previewCard
+
+local previewViewport = Instance.new("ViewportFrame")
+previewViewport.Size = UDim2.new(1, -12, 1, -72)
+previewViewport.Position = UDim2.new(0, 6, 0, 34)
+previewViewport.BackgroundColor3 = Color3.fromRGB(25, 27, 34)
+previewViewport.BorderSizePixel = 0
+previewViewport.Ambient = Color3.fromRGB(190, 190, 200)
+previewViewport.LightColor = Color3.fromRGB(255, 244, 230)
+previewViewport.LightDirection = Vector3.new(-1, -1, -1)
+previewViewport.ZIndex = 9
+previewViewport.Parent = previewCard
+local viewportCorner = Instance.new("UICorner")
+viewportCorner.CornerRadius = UDim.new(0, 8)
+viewportCorner.Parent = previewViewport
+
+local previewCaption = Instance.new("TextLabel")
+previewCaption.Size = UDim2.new(1, -16, 0, 28)
+previewCaption.Position = UDim2.new(0, 8, 1, -32)
+previewCaption.BackgroundTransparency = 1
+previewCaption.Text = "Live character preview"
+previewCaption.TextColor3 = Color3.fromRGB(170, 174, 185)
+previewCaption.Font = Enum.Font.Gotham
+previewCaption.TextSize = 10
+previewCaption.TextXAlignment = Enum.TextXAlignment.Left
+previewCaption.ZIndex = 9
+previewCaption.Parent = previewCard
+
+local previewWorld = Instance.new("WorldModel")
+previewWorld.Parent = previewViewport
+local previewCamera = Instance.new("Camera")
+previewCamera.FieldOfView = 34
+previewCamera.Parent = previewViewport
+previewViewport.CurrentCamera = previewCamera
+
+local function refreshCharacterPreview()
+    for _, child in ipairs(previewWorld:GetChildren()) do
+        child:Destroy()
+    end
+    local character = player.Character
+    if not character then
+        previewCaption.Text = "Waiting for character..."
+        return
+    end
+    local oldArchivable = character.Archivable
+    character.Archivable = true
+    local ok, clone = pcall(function() return character:Clone() end)
+    character.Archivable = oldArchivable
+    if not ok or not clone then
+        previewCaption.Text = "Preview unavailable"
+        return
+    end
+    for _, descendant in ipairs(clone:GetDescendants()) do
+        if descendant:IsA("Script") or descendant:IsA("LocalScript") or descendant:IsA("ModuleScript") then
+            descendant:Destroy()
+        elseif descendant:IsA("BasePart") then
+            descendant.Anchored = true
+            descendant.CanCollide = false
+        end
+    end
+    clone.Parent = previewWorld
+    local boxCFrame, boxSize = clone:GetBoundingBox()
+    local center = boxCFrame.Position
+    clone:PivotTo(CFrame.new(center) * CFrame.Angles(0, math.rad(-18), 0) * (clone:GetPivot() - clone:GetPivot().Position))
+    local height = math.max(boxSize.Y, 4)
+    local distance = math.max(height * 1.65, 7)
+    previewCamera.CFrame = CFrame.lookAt(center + Vector3.new(distance * 0.22, height * 0.08, distance), center + Vector3.new(0, height * 0.02, 0))
+    previewCaption.Text = character.Name .. "  •  3D preview"
+end
+
+player.CharacterAdded:Connect(function()
+    task.wait(1)
+    refreshCharacterPreview()
+end)
+task.defer(refreshCharacterPreview)
+
+-- Hide the old floating launcher and use the persistent dock as the entry point.
+mainFrame.Visible = false
+local browseButton = dockButton("Browse", "▦", 1)
+local shareButton = dockButton("Share", "↗", 2)
+local libraryButton = dockButton("Library", "◇", 3)
+local exportButton = dockButton("Export", "⇩", 4)
+local closeButton = dockButton("Hide", "×", 5)
+
+local function showPanel(panel)
+    local wasVisible = panel.Visible
+    menuFrame.Visible = false
+    sharePanel.Visible = false
+    communityPanel.Visible = false
+    communityExportPanel.Visible = false
+    if not wasVisible then
+        panel.Visible = true
+        panel.Position = UDim2.new(0.5, 0, 1, -84)
+        if panel == menuFrame then
+            panel.AnchorPoint = Vector2.new(0.5, 1)
+        else
+            panel.AnchorPoint = Vector2.new(0.5, 1)
+        end
+    end
+end
+
+browseButton.Activated:Connect(function()
+    showPanel(menuFrame)
+    refreshCharacterPreview()
+end)
+shareButton.Activated:Connect(function() showPanel(sharePanel) end)
+libraryButton.Activated:Connect(function()
+    showPanel(communityPanel)
+    if #communityPresets == 0 then refreshCommunityPresets() end
+end)
+exportButton.Activated:Connect(function()
+    showPanel(communityExportPanel)
+    local exportEvent = controls:FindFirstChild("ExportCommunityMorph")
+    if exportEvent and exportEvent:IsA("BindableEvent") then exportEvent:Fire() end
+end)
+closeButton.Activated:Connect(function()
+    menuFrame.Visible = false
+    sharePanel.Visible = false
+    communityPanel.Visible = false
+    communityExportPanel.Visible = false
+end)
+
+print("Unavatar: bottom dock and fixed-angle 3D character preview loaded.")
