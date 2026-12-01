@@ -282,6 +282,7 @@ shareStatus.Parent = sharePanel
 
 local shareReady = controls:WaitForChild("ChatMorphShareReady", 10)
 local chatStatus = controls:WaitForChild("ChatMorphStatus", 10)
+local communityStatus
 if shareReady then
     shareReady.Event:Connect(function(codeName, messages)
         shareMessages = messages
@@ -370,7 +371,7 @@ communityRefresh.Text = "Refresh"
 communityRefresh.ZIndex = 31
 communityRefresh.Parent = communityPanel
 
-local communityStatus = Instance.new("TextLabel")
+communityStatus = Instance.new("TextLabel")
 communityStatus.Size = UDim2.new(1, -20, 0, 24)
 communityStatus.Position = UDim2.new(0, 10, 0, 78)
 communityStatus.BackgroundTransparency = 1
@@ -443,6 +444,30 @@ local function clearCommunityRows()
     end
 end
 
+
+local function loadCommunityPreset(preset, loadButton)
+    if loadButton then loadButton.Text = "Loading..." end
+    task.spawn(function()
+        local ok, rawJson = pcall(function()
+            return game:HttpGet(communityRawBase .. preset.filename)
+        end)
+        if not ok or type(rawJson) ~= "string" then
+            communityStatus.Text = "Download failed: " .. preset.filename
+            if loadButton then loadButton.Text = "Load" end
+            return
+        end
+        local importEvent = controls:FindFirstChild("ImportCommunityMorph")
+        if not importEvent or not importEvent:IsA("BindableEvent") then
+            communityStatus.Text = "Unavatar core is missing the community import handler."
+            if loadButton then loadButton.Text = "Load" end
+            return
+        end
+        importEvent:Fire(rawJson, preset.code, preset.name)
+        communityStatus.Text = "Validating " .. preset.name .. "..."
+        if loadButton then loadButton.Text = "Load" end
+    end)
+end
+
 local function renderCommunityRows(filterText)
     clearCommunityRows()
     local filter = string.lower(filterText or "")
@@ -497,26 +522,7 @@ local function renderCommunityRows(filterText)
             loadButton.ZIndex = 33
             loadButton.Parent = row
             loadButton.Activated:Connect(function()
-                loadButton.Text = "Loading..."
-                task.spawn(function()
-                    local ok, rawJson = pcall(function()
-                        return game:HttpGet(communityRawBase .. preset.filename)
-                    end)
-                    if not ok or type(rawJson) ~= "string" then
-                        communityStatus.Text = "Download failed: " .. preset.filename
-                        loadButton.Text = "Load"
-                        return
-                    end
-                    local importEvent = controls:FindFirstChild("ImportCommunityMorph")
-                    if not importEvent or not importEvent:IsA("BindableEvent") then
-                        communityStatus.Text = "Unavatar core is missing the community import handler."
-                        loadButton.Text = "Load"
-                        return
-                    end
-                    importEvent:Fire(rawJson, preset.code, preset.name)
-                    communityStatus.Text = "Sent " .. preset.name .. " to the morph validator..."
-                    loadButton.Text = "Load"
-                end)
+                loadCommunityPreset(preset, loadButton)
             end)
         end
     end
@@ -576,17 +582,8 @@ communityLoadCode.Activated:Connect(function()
     for _, preset in ipairs(communityPresets) do
         if string.lower(preset.code) == requested then
             communityPanel.Visible = true
-            renderCommunityRows(preset.code)
-            for _, child in ipairs(communityScroll:GetChildren()) do
-                if child:IsA("Frame") then
-                    local label = child:FindFirstChildOfClass("TextLabel")
-                    if label and label.Text == preset.name then
-                        local button = child:FindFirstChildOfClass("TextButton")
-                        if button then button:Activate() end
-                        break
-                    end
-                end
-            end
+            communitySearch.Text = preset.code
+            loadCommunityPreset(preset)
             return
         end
     end
