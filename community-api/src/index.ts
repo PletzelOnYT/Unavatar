@@ -230,7 +230,7 @@ export default {
         return json({ ok: true, submissionId: id, status: "pending" }, 201);
       }
 
-      const adminSubmissionMatch = path.match(/^\\/v1\\/admin\\/submissions\\/([a-f0-9-]{20,64})$/i);
+      const adminSubmissionMatch = path.match(/^\/v1\/admin\/submissions\/([a-f0-9-]{20,64})$/i);
       if (adminSubmissionMatch && request.method === "GET") {
         if (!(await requireAdmin(request, env))) return error("Unauthorized.", 401);
         const row = await env.DB.prepare("SELECT id,name,author_name,description,object_key,status FROM submissions WHERE id=?").bind(adminSubmissionMatch[1]).first<any>();
