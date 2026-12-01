@@ -4,6 +4,7 @@ local Function = {}
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
 
 
 function run(Player)
@@ -3736,7 +3737,7 @@ function run(Player)
 		ControlsFolder.Parent = PlayerGui
 	end
 
-	local controlNames = {"ToggleClothes","NextMorphAll","NextMorphLocal","ApplyToAll","ScaleUp","ScaleDown","BreastBounceUp","BreastBounceDown","ButtBounceUp","ButtBounceDown"}
+	local controlNames = {"ToggleClothes","NextMorphAll","NextMorphLocal","ApplyToAll","ScaleUp","ScaleDown","BreastBounceUp","BreastBounceDown","ButtBounceUp","ButtBounceDown","ApplySyncedMorph"}
 	local controlEvents = {}
 	for _, name in ipairs(controlNames) do
 		local event = ControlsFolder:FindFirstChild(name)
@@ -3746,6 +3747,140 @@ function run(Player)
 			event.Parent = ControlsFolder
 		end
 		controlEvents[name] = event
+	end
+
+
+	-- Synced morph data is data-only. Convert only explicitly allowed EnumItem strings.
+	local function decodeSyncedValue(value, depth, budget)
+		depth = depth or 0
+		budget = budget or {count = 0}
+		budget.count += 1
+		if budget.count > 6000 then error("Synced morph contains too many values") end
+		if depth > 20 then error("Synced morph nesting is too deep") end
+		if type(value) == "string" then
+			if #value > 16384 then error("Synced morph string is too long") end
+			local enumType, enumName = value:match("^Enum%.([%w_]+)%.([%w_]+)$")
+			if enumType then
+				local allowed = {
+					Material = true, PartType = true, MeshType = true, NormalId = true,
+				}
+				if not allowed[enumType] or not Enum[enumType][enumName] then
+					error("Unsupported sync enum: " .. value)
+				end
+				return Enum[enumType][enumName]
+			end
+			return value
+		elseif type(value) == "number" then
+			if value ~= value or math.abs(value) > 1000000 then error("Synced morph contains an invalid number") end
+			return value
+		elseif type(value) ~= "table" then
+			return value
+		end
+		local result = {}
+		for key, child in pairs(value) do
+			if type(key) ~= "string" and type(key) ~= "number" then
+				error("Unsupported sync morph key")
+			end
+			if key == "__proto__" or key == "constructor" or key == "prototype" then
+				error("Forbidden sync morph key")
+			end
+			result[key] = decodeSyncedValue(child, depth + 1, budget)
+		end
+		return result
+	end
+
+	local allowedSyncedFunctions = {
+		BreastUVPhysics = true,
+		AreolaDecalCreate = true,
+		BreastPhysics = true,
+		ButtPhysics = true,
+		createSurfaceAppearance = true,
+	}
+
+	local function validSyncedMorph(morph)
+		if type(morph) ~= "table" or type(morph.Limbs) ~= "table" then return false end
+		for _, section in ipairs({"Limbs", "Main", "Vaginas", "Breasts", "Butts"}) do
+			if morph[section] ~= nil and type(morph[section]) ~= "table" then return false end
+		end
+
+		local foundPart = false
+		local function inspect(node, depth)
+			if type(node) ~= "table" or depth > 16 then return false end
+			if node.Instance ~= nil then
+				foundPart = true
+				if node.Instance ~= "Part" and node.Instance ~= "Mesh" then return false end
+				if type(node.Name) ~= "string" or #node.Name > 100 then return false end
+				if type(node.Parent) ~= "table" or type(node.Size) ~= "table" or type(node.Joint) ~= "table" then return false end
+				for _, parentName in ipairs(node.Parent) do
+					if type(parentName) ~= "string" or #parentName > 100 then return false end
+				end
+				if type(node.Size.x) ~= "number" or type(node.Size.y) ~= "number" or type(node.Size.z) ~= "number" then return false end
+				if node.Size.x <= 0 or node.Size.y <= 0 or node.Size.z <= 0 or node.Size.x > 1000 or node.Size.y > 1000 or node.Size.z > 1000 then return false end
+				if type(node.Transparency) ~= "number" or node.Transparency < 0 or node.Transparency > 1 then return false end
+				if node.Material ~= nil and typeof(node.Material) ~= "EnumItem" then return false end
+				if node.Color ~= nil and node.Color ~= "Base" and type(node.Color) ~= "number" then return false end
+				if node.Instance == "Mesh" and (type(node.MeshId) ~= "string" or #node.MeshId > 256) then return false end
+				if node.Mesh ~= nil then
+					if type(node.Mesh) ~= "table" or type(node.Mesh.Scale) ~= "table" then return false end
+					if typeof(node.Mesh.MeshType) ~= "EnumItem" then return false end
+				end
+				if type(node.Joint.CFrame) ~= "table" or type(node.Joint.CFrame1) ~= "table" then return false end
+				for _, frame in ipairs({node.Joint.CFrame, node.Joint.CFrame1}) do
+					if type(frame.Position) ~= "table" or type(frame.Rotation) ~= "table" then return false end
+					for _, axis in ipairs({"x", "y", "z"}) do
+						if type(frame.Position[axis]) ~= "number" or type(frame.Rotation[axis]) ~= "number" then return false end
+					end
+				end
+				local hooks = node.Function
+				if type(hooks) == "string" and not allowedSyncedFunctions[hooks] then return false end
+				if type(hooks) == "table" then
+					for key, hook in pairs(hooks) do
+						local name = type(key) == "number" and hook or key
+						if type(name) ~= "string" or not allowedSyncedFunctions[name] then return false end
+					end
+				elseif hooks ~= nil and type(hooks) ~= "string" then
+					return false
+				end
+				return true
+			end
+			for _, child in pairs(node) do
+				if type(child) == "table" and not inspect(child, depth + 1) then return false end
+			end
+			return true
+		end
+
+		for _, section in ipairs({"Limbs", "Main", "Vaginas", "Breasts", "Butts"}) do
+			if morph[section] ~= nil and not inspect(morph[section], 0) then return false end
+		end
+		return foundPart
+	end
+
+	-- The UI reads the active selection through a local BindableFunction.
+	local getMorphFunction = ControlsFolder:FindFirstChild("GetSyncSnapshot")
+	if getMorphFunction and not getMorphFunction:IsA("BindableFunction") then
+		getMorphFunction:Destroy()
+		getMorphFunction = nil
+	end
+	if not getMorphFunction then
+		getMorphFunction = Instance.new("BindableFunction")
+		getMorphFunction.Name = "GetSyncSnapshot"
+		getMorphFunction.Parent = ControlsFolder
+	end
+	getMorphFunction.OnInvoke = function()
+		local current = PlayerData[Player.Name]
+		if not current then return nil end
+		return {
+			morph = current.SelectedMorph,
+			settings = {
+				BreastsScale = current.BreastsScale,
+				ButtsScale = current.ButtsScale,
+				BreastsBounce = current.BreastsBounce,
+				ButtsBounce = current.ButtsBounce,
+				UVToggle = current.UVToggle,
+				BodyPhysics = current.BodyPhysics,
+				BodyPartPhysics = current.BodyPartPhysics,
+			},
+		}
 	end
 
 	local morphKeys = {}
@@ -3771,7 +3906,7 @@ function run(Player)
 		warn("Unavatar: selected " .. morphName .. " (local view only)")
 	end
 
-	local function handleAction(action)
+	local function handleAction(action, targetUserId, syncMorph)
 		local data = PlayerData[Player.Name]
 		if not data then return end
 		if action == "ToggleClothes" then
@@ -3784,6 +3919,39 @@ function run(Player)
 		elseif action == "ApplyToAll" then
 			local morphName = morphKeys[currentMorphIndex] or "ClemonFemale"
 			for _, targetPlayer in ipairs(Players:GetPlayers()) do applyMorphToPlayer(targetPlayer, morphName) end
+		elseif action == "ApplySyncedMorph" then
+			local targetPlayer = Players:GetPlayerByUserId(tonumber(targetUserId) or -1)
+			if not targetPlayer or targetPlayer == Player or not targetPlayer.Character then return end
+			if syncSnapshot == nil then
+				if PlayerData[targetPlayer.Name] then
+					Function.CharacterReset(targetPlayer.Character, targetPlayer.Name)
+					PlayerData[targetPlayer.Name] = nil
+				end
+				return
+			end
+			if type(syncSnapshot) ~= "table" or type(syncSnapshot.morph) ~= "table" then return end
+			local ok, decoded = pcall(decodeSyncedValue, syncSnapshot.morph)
+			if not ok or not validSyncedMorph(decoded) then
+				warn("Unavatar: rejected invalid synced morph data")
+				return
+			end
+			local settings = type(syncSnapshot.settings) == "table" and syncSnapshot.settings or {}
+			local function safeSetting(value, default, minimum, maximum)
+				local number = tonumber(value)
+				if not number or number ~= number or math.abs(number) == math.huge then return default end
+				return math.clamp(number, minimum, maximum)
+			end
+			Function.PlayerDataAdd(targetPlayer.Name)
+			local targetData = PlayerData[targetPlayer.Name]
+			targetData.SelectedMorph = decoded
+			targetData.BreastsScale = safeSetting(settings.BreastsScale, 1, 0.1, 5)
+			targetData.ButtsScale = safeSetting(settings.ButtsScale, 1, 0.1, 5)
+			targetData.BreastsBounce = safeSetting(settings.BreastsBounce, 1, 0, 10)
+			targetData.ButtsBounce = safeSetting(settings.ButtsBounce, 1, 0, 10)
+			targetData.UVToggle = settings.UVToggle == true
+			targetData.BodyPhysics = settings.BodyPhysics ~= false
+			targetData.BodyPartPhysics = settings.BodyPartPhysics ~= false
+			Function.CharacterExecute(targetPlayer.Character, targetPlayer.Name)
 		elseif action == "ScaleUp" then
 			data.BreastsScale = math.clamp(data.BreastsScale + 0.1, 0.1, 5)
 			data.ButtsScale = math.clamp(data.ButtsScale + 0.1, 0.1, 5)
@@ -3809,7 +3977,7 @@ function run(Player)
 
 	local controlConnections = {}
 	for actionName, event in pairs(controlEvents) do
-		table.insert(controlConnections, event.Event:Connect(function() handleAction(actionName) end))
+		table.insert(controlConnections, event.Event:Connect(function(...) handleAction(actionName, ...) end))
 	end
 
 	local UserInputService = game:GetService("UserInputService")
