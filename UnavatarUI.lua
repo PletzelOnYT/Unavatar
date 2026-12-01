@@ -128,6 +128,10 @@ createMenuButton("👤 Morph Only Me", Enum.KeyCode.M, 3)           -- NEW: Cycl
 createMenuButton("👥 Apply to All", Enum.KeyCode.B, 4)            -- Applies current morph to all players
 createMenuButton("➕ Scale Up", Enum.KeyCode.RightBracket, 5)     -- Increases breast/butt scale
 createMenuButton("➖ Scale Down", Enum.KeyCode.LeftBracket, 6)    -- Decreases breast/butt scale
+createMenuButton("🍈 Breast Bounce +", Enum.KeyCode.Semicolon, 7)
+createMenuButton("🍈 Breast Bounce -", Enum.KeyCode.Quote, 8)
+createMenuButton("🍑 Butt Bounce +", Enum.KeyCode.Period, 9)
+createMenuButton("🍑 Butt Bounce -", Enum.KeyCode.Slash, 10)
 
 -- Auto-resize menu frame to fit all buttons perfectly
 listLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
