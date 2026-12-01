@@ -3751,10 +3751,14 @@ function run(Player)
 
 
 	-- Community morph data is data-only. Convert only explicitly allowed EnumItem strings.
-	local function decodeCommunityValue(value, depth)
+	local function decodeCommunityValue(value, depth, budget)
 		depth = depth or 0
+		budget = budget or {count = 0}
+		budget.count += 1
+		if budget.count > 6000 then error("Community morph contains too many values") end
 		if depth > 20 then error("Community morph nesting is too deep") end
 		if type(value) == "string" then
+			if #value > 16384 then error("Community morph string is too long") end
 			local enumType, enumName = value:match("^Enum%.([%w_]+)%.([%w_]+)$")
 			if enumType then
 				local allowed = {
@@ -3765,6 +3769,9 @@ function run(Player)
 				end
 				return Enum[enumType][enumName]
 			end
+			return value
+		elseif type(value) == "number" then
+			if value ~= value or math.abs(value) > 1000000 then error("Community morph contains an invalid number") end
 			return value
 		elseif type(value) ~= "table" then
 			return value
@@ -3777,7 +3784,7 @@ function run(Player)
 			if key == "__proto__" or key == "constructor" or key == "prototype" then
 				error("Forbidden community morph key")
 			end
-			result[key] = decodeCommunityValue(child, depth + 1)
+			result[key] = decodeCommunityValue(child, depth + 1, budget)
 		end
 		return result
 	end
