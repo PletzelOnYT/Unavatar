@@ -3866,6 +3866,23 @@ function run(Player)
 					end)
 				end
 			end
+																	-- ✅ NEW: Morph ONLY the local player
+			if input.KeyCode == Enum.KeyCode.M then
+				local partList = Function.PartListDefault()
+				local keys = {}
+				for k in pairs(partList) do
+					table.insert(keys, k)
+				end
+				currentMorph += 1
+				if currentMorph > #keys then currentMorph = 1 end
+				
+				local morph = keys[currentMorph]
+				task.spawn(function()
+					PlayerData[Player.Name]["SelectedMorph"] = Function.PartListDefault()[morph]
+					Function.CharacterExecute(Player.Character, Player.Name)
+					warn("[LOCAL ONLY] Morph changed to " .. morph)
+				end)
+			end
 			if input.KeyCode == Enum.KeyCode.Equals then
 				local playerMouse = Player:GetMouse()
 				local highlight = Instance.new("Highlight")
