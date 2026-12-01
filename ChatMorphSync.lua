@@ -20,9 +20,9 @@ local TextChatService = game:GetService("TextChatService")
 local HttpService = game:GetService("HttpService")
 
 local PREFIX = "!UA1"
-local CHUNK_SIZE = 72
-local MAX_JSON_BYTES = 6000
-local MAX_CHUNKS = 128
+local CHUNK_SIZE = 140
+local MAX_JSON_BYTES = 24000
+local MAX_CHUNKS = 256
 local MESSAGE_TTL = 120
 
 local ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
@@ -93,6 +93,97 @@ local function base64Decode(input: string): string?
 	return table.concat(output)
 end
 
+-- Small fixed-width LZW codec. JSON morph tables contain many repeated keys,
+-- so compression keeps the number of manually sent chat lines manageable.
+local function lzwCompress(input: string): string
+	local dictionary = {}
+	for value = 0, 255 do dictionary[string.char(value)] = value end
+	local nextCode = 256
+	local codes = {}
+	local current = ""
+	for index = 1, #input do
+		local character = string.sub(input, index, index)
+		local combined = current .. character
+		if dictionary[combined] ~= nil then
+			current = combined
+		else
+			if current ~= "" then codes[#codes + 1] = dictionary[current] end
+			if nextCode < 4096 then
+				dictionary[combined] = nextCode
+				nextCode += 1
+			end
+			current = character
+		end
+	end
+	if current ~= "" then codes[#codes + 1] = dictionary[current] end
+
+	local output = {}
+	local count = #codes
+	output[1] = string.char(
+		bit32.band(bit32.rshift(count, 24), 255),
+		bit32.band(bit32.rshift(count, 16), 255),
+		bit32.band(bit32.rshift(count, 8), 255),
+		bit32.band(count, 255)
+	)
+	local accumulator, bits = 0, 0
+	for _, code in ipairs(codes) do
+		accumulator = accumulator * 4096 + code
+		bits += 12
+		while bits >= 8 do
+			local shift = bits - 8
+			local byte = math.floor(accumulator / (2 ^ shift)) % 256
+			output[#output + 1] = string.char(byte)
+			accumulator = accumulator % (2 ^ shift)
+			bits -= 8
+		end
+	end
+	if bits > 0 then
+		output[#output + 1] = string.char(accumulator * (2 ^ (8 - bits)))
+	end
+	return table.concat(output)
+end
+
+local function lzwDecompress(input: string): string?
+	if #input < 4 then return nil end
+	local count = string.byte(input, 1) * 16777216
+		+ string.byte(input, 2) * 65536
+		+ string.byte(input, 3) * 256
+		+ string.byte(input, 4)
+	if count < 1 or count > 100000 then return nil end
+
+	local dictionary = {}
+	for value = 0, 255 do dictionary[value] = string.char(value) end
+	local nextCode = 256
+	local accumulator, bits, position = 0, 0, 5
+	local previous
+	local output = {}
+	for _ = 1, count do
+		while bits < 12 do
+			if position > #input then return nil end
+			accumulator = accumulator * 256 + string.byte(input, position)
+			position += 1
+			bits += 8
+		end
+		local shift = bits - 12
+		local code = math.floor(accumulator / (2 ^ shift))
+		accumulator = accumulator % (2 ^ shift)
+		bits -= 12
+
+		local entry = dictionary[code]
+		if not entry and code == nextCode and previous then
+			entry = previous .. string.sub(previous, 1, 1)
+		end
+		if not entry then return nil end
+		output[#output + 1] = entry
+		if previous and nextCode < 4096 then
+			dictionary[nextCode] = previous .. string.sub(entry, 1, 1)
+			nextCode += 1
+		end
+		previous = entry
+	end
+	return table.concat(output)
+end
+
 local function newCodeName(): string
 	return "Yumers" .. tostring(math.random(1000, 9999))
 end
@@ -105,7 +196,8 @@ local function createMessages(morphData: any, requestedCodeName: string?)
 	assert(ok and typeof(json) == "string", "morphData must be JSON-safe")
 	assert(#json <= MAX_JSON_BYTES, "Morph is too large for the chat proof of concept")
 
-	local encoded = base64Encode(json)
+	local compressed = lzwCompress(json)
+	local encoded = base64Encode(compressed)
 	local total = math.ceil(#encoded / CHUNK_SIZE)
 	assert(total > 0 and total <= MAX_CHUNKS, "Morph requires too many chat messages")
 
@@ -184,7 +276,7 @@ local function listen(onMorphReceived: (any, string, number) -> (), onStatus: ((
 			assembly.Count += 1
 			assembly.Length += #chunk
 		end
-		if assembly.Length > math.ceil(MAX_JSON_BYTES * 4 / 3) + 8 then
+		if assembly.Length > 36000 then
 			assemblies[key] = nil
 			status("Ignored an oversized Unavatar chat payload.")
 			return
@@ -200,7 +292,8 @@ local function listen(onMorphReceived: (any, string, number) -> (), onStatus: ((
 			end
 			assemblies[key] = nil
 
-			local decoded = base64Decode(table.concat(encodedParts))
+			local compressed = base64Decode(table.concat(encodedParts))
+			local decoded = compressed and lzwDecompress(compressed) or nil
 			if not decoded or #decoded > MAX_JSON_BYTES then
 				status("Could not decode morph " .. codeName .. ". Chat may have filtered a message.")
 				return
