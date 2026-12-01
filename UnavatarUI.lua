@@ -228,15 +228,39 @@ copyShare.TextSize = 12
 copyShare.Text = "Copy All Messages"
 copyShare.ZIndex = 21
 copyShare.Parent = sharePanel
+local shareMessages = {}
+local shareMessageIndex = 1
+copyShare.Text = "Copy Next Line"
 copyShare.Activated:Connect(function()
-    if type(setclipboard) == "function" and shareText.Text ~= "" then
-        local ok = pcall(setclipboard, shareText.Text)
-        copyShare.Text = ok and "Copied!" or "Select text above"
-    else
-        shareText:CaptureFocus()
-        copyShare.Text = "Select text above"
+    local currentLine = shareMessages[shareMessageIndex]
+    if not currentLine then
+        copyShare.Text = "All Lines Copied"
+        return
     end
-    task.delay(1.5, function() if copyShare.Parent then copyShare.Text = "Copy All Messages" end end)
+    if type(setclipboard) == "function" then
+        local ok = pcall(setclipboard, currentLine)
+        if not ok then
+            shareText.Text = currentLine
+            shareText:CaptureFocus()
+            copyShare.Text = "Select Line Above"
+            return
+        end
+    else
+        shareText.Text = currentLine
+        shareText:CaptureFocus()
+        copyShare.Text = "Select Line Above"
+        return
+    end
+    shareMessageIndex += 1
+    if shareMessages[shareMessageIndex] then
+        shareText.Text = shareMessages[shareMessageIndex]
+        shareStatus.Text = "Paste and send the copied line, then copy the next."
+        copyShare.Text = "Copy Next Line"
+    else
+        shareText.Text = currentLine
+        shareStatus.Text = "All lines copied. Send the last copied line in chat."
+        copyShare.Text = "All Lines Copied"
+    end
 end)
 local shareStatus = Instance.new("TextLabel")
 shareStatus.Size = UDim2.new(1, -170, 0, 30)
@@ -254,8 +278,12 @@ local shareReady = controls:WaitForChild("ChatMorphShareReady", 10)
 local chatStatus = controls:WaitForChild("ChatMorphStatus", 10)
 if shareReady then
     shareReady.Event:Connect(function(codeName, messages)
+        shareMessages = messages
+        shareMessageIndex = 1
         shareCode.Text = "Code name: " .. tostring(codeName) .. "  •  " .. tostring(#messages) .. " chat lines"
-        shareText.Text = table.concat(messages, "\n")
+        shareText.Text = messages[1] or ""
+        shareStatus.Text = "Copy a line, paste it in chat, send it, then copy the next."
+        copyShare.Text = "Copy Next Line"
         sharePanel.Visible = true
     end)
 end
