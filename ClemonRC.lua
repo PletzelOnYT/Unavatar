@@ -3771,7 +3771,7 @@ function run(Player)
 	local HttpService = game:GetService("HttpService")
 	local chatSync
 	local chatSyncOk, chatSyncResult = pcall(function()
-		local source = game:HttpGet("https://raw.githubusercontent.com/PletzelOnYT/Unavatar/feature/manual-chat-morph-poc/ChatMorphSync.lua")
+		local source = game:HttpGet("https://raw.githubusercontent.com/PletzelOnYT/Unavatar/main/ChatMorphSync.lua")
 		local chunk, compileError = loadstring(source)
 		if not chunk then error(compileError) end
 		return chunk()
