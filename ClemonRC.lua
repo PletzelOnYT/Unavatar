@@ -3737,6 +3737,18 @@ function run(Player)
 	end
 
 	local controlNames = {"ToggleClothes","NextMorphAll","NextMorphLocal","ApplyToAll","ScaleUp","ScaleDown","BreastBounceUp","BreastBounceDown","ButtBounceUp","ButtBounceDown","ShareCurrentMorph","OpenCommunityAvatars"}
+	local communityExportEvent = ControlsFolder:FindFirstChild("ExportCommunityMorph")
+	if not communityExportEvent then
+		communityExportEvent = Instance.new("BindableEvent")
+		communityExportEvent.Name = "ExportCommunityMorph"
+		communityExportEvent.Parent = ControlsFolder
+	end
+	local communityExportReady = ControlsFolder:FindFirstChild("CommunityMorphExportReady")
+	if not communityExportReady then
+		communityExportReady = Instance.new("BindableEvent")
+		communityExportReady.Name = "CommunityMorphExportReady"
+		communityExportReady.Parent = ControlsFolder
+	end
 	local communityImportEvent = ControlsFolder:FindFirstChild("ImportCommunityMorph")
 	if not communityImportEvent then
 		communityImportEvent = Instance.new("BindableEvent")
@@ -3921,6 +3933,27 @@ function run(Player)
 		inspect(morph, 1)
 	end
 
+
+	local communityExportConnection = communityExportEvent.Event:Connect(function()
+		local selected = PlayerData[Player.Name] and PlayerData[Player.Name].SelectedMorph
+		if not selected then
+			chatStatus:Fire("No current morph to export")
+			return
+		end
+		local ok, jsonOrError = pcall(function()
+			validateMorphConfig(selected)
+			local encoded = encodeMorphValue(selected, 1, {})
+			local json = HttpService:JSONEncode(encoded)
+			if #json > 24000 then error("Export exceeds the 24 KB community preset limit") end
+			return json
+		end)
+		if ok then
+			communityExportReady:Fire(jsonOrError)
+			chatStatus:Fire("Community JSON export is ready to copy")
+		else
+			chatStatus:Fire("Could not export morph: " .. tostring(jsonOrError))
+		end
+	end)
 
 	local communityImportConnection = communityImportEvent.Event:Connect(function(rawJson, presetCode, displayName)
 		local ok, result = pcall(function()
@@ -4135,6 +4168,7 @@ function run(Player)
 		if stopChatListener then stopChatListener(); stopChatListener = nil end
 		if chatShareConnection then chatShareConnection:Disconnect(); chatShareConnection = nil end
 		if communityImportConnection then communityImportConnection:Disconnect(); communityImportConnection = nil end
+		if communityExportConnection then communityExportConnection:Disconnect(); communityExportConnection = nil end
 	end
 	stopConnection = StopEvent.Event:Connect(stopController)
 
