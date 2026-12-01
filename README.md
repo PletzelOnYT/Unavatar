@@ -48,7 +48,7 @@ This project is a major overhaul of the original **[clemon_roclothes](https://gi
 
 Copy and paste this exact line into your Roblox executor (e.g., Delta, Fluxus) and execute:
 
-`loadstring(game:HttpGet("https://raw.githubusercontent.com/PletzelOnYT/Unavatar/feature/manual-chat-morph-poc/UnavatarUI.lua"))()`
+`loadstring(game:HttpGet("https://raw.githubusercontent.com/PletzelOnYT/Unavatar/main/UnavatarUI.lua"))()`
 
 **Using the UI:** A "U" button will appear in the bottom-right. Click to expand, click buttons to trigger actions, and drag the "U" to move the menu.
 
