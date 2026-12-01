@@ -1,5 +1,5 @@
 -- 1. Load the Unavatar repository script
-loadstring(game:HttpGet("https://raw.githubusercontent.com/PletzelOnYT/Unavatar/chatgpt/local-only-repair/ClemonRC.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/PletzelOnYT/Unavatar/feature/avatar-sync-only/ClemonRC.lua"))()
 
 -- 2. UI Setup
 local player = game.Players.LocalPlayer
@@ -209,3 +209,14 @@ UserInputService.InputEnded:Connect(function(input)
 end)
 
 print("✅ Unavatar UI loaded successfully! Click the 'U' button to open the control panel.")
+
+-- Optional live Avatar Sync. The original morph controls above remain unchanged.
+task.spawn(function()
+    local ok, err = pcall(function()
+        local source = game:HttpGet("https://raw.githubusercontent.com/PletzelOnYT/Unavatar/feature/avatar-sync-only/AvatarSyncClient.lua")
+        local chunk, compileError = loadstring(source)
+        if not chunk then error(compileError) end
+        chunk()
+    end)
+    if not ok then warn("Unavatar Avatar Sync: could not start: " .. tostring(err)) end
+end)
