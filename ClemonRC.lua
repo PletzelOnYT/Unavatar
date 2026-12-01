@@ -3718,6 +3718,15 @@ function run(Player)
 
 	-- UI/core communication is local to this client and uses BindableEvents.
 	local PlayerGui = Player:WaitForChild("PlayerGui")
+	local StopEvent = PlayerGui:FindFirstChild("UnavatarStopController")
+	if not StopEvent then
+		StopEvent = Instance.new("BindableEvent")
+		StopEvent.Name = "UnavatarStopController"
+		StopEvent.Parent = PlayerGui
+	end
+	-- Stop any earlier copy of this controller before reusing its local controls.
+	StopEvent:Fire()
+
 	local ControlsFolder = PlayerGui:FindFirstChild("UnavatarLocalControls")
 	if not ControlsFolder then
 		ControlsFolder = Instance.new("Folder")
@@ -3796,8 +3805,9 @@ function run(Player)
 		end
 	end
 
+	local controlConnections = {}
 	for actionName, event in pairs(controlEvents) do
-		event.Event:Connect(function() handleAction(actionName) end)
+		table.insert(controlConnections, event.Event:Connect(function() handleAction(actionName) end))
 	end
 
 	local UserInputService = game:GetService("UserInputService")
@@ -3868,13 +3878,15 @@ function run(Player)
 		end
 	end)
 
-	Player.AncestryChanged:Connect(function(_, parent)
-		if parent == nil then
-			inputConnection:Disconnect()
-			renderConnection:Disconnect()
-			physicsConnection:Disconnect()
-		end
-	end)
+	local stopConnection
+	local function stopController()
+		if inputConnection then inputConnection:Disconnect() end
+		if renderConnection then renderConnection:Disconnect() end
+		if physicsConnection then physicsConnection:Disconnect() end
+		for _, connection in ipairs(controlConnections) do connection:Disconnect() end
+		if stopConnection then stopConnection:Disconnect() end
+	end
+	stopConnection = StopEvent.Event:Connect(stopController)
 
 end
 
