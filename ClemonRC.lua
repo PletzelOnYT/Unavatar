@@ -3344,8 +3344,13 @@ function run(Player)
 						Instance.Transparency = Property["Transparency"]
 						Instance.ZIndex = Property["ZIndex"]
 						Instance.Face = Property["Face"]
-						Instance.Texture = Property["Texture"]
-						Instance.Color3 = Function.DarkenColor(Character.Torso.Color,0.32)
+						Instance.Texture = Property["Texture"] or ""
+						local decalColor = Property["Color3"]
+						if type(decalColor) == "string" and decalColor:find(",") then
+							Instance.Color3 = Function.StringtoColor3(decalColor)
+						else
+							Instance.Color3 = Function.DarkenColor(Character.Torso.Color, 0.32)
+						end
 					end
 				end
 
