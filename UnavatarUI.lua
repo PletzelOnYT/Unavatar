@@ -159,7 +159,8 @@ createMenuButton("🌐 Community Avatars", "OpenCommunityAvatars", 12)
 local sharePanel = Instance.new("Frame")
 sharePanel.Name = "ChatMorphSharePanel"
 sharePanel.Size = UDim2.new(0, 360, 0, 270)
-sharePanel.Position = UDim2.new(0.5, -180, 0.5, -135)
+sharePanel.AnchorPoint = Vector2.new(0.5, 0.5)
+sharePanel.Position = UDim2.fromScale(0.5, 0.5)
 sharePanel.BackgroundColor3 = Color3.fromRGB(24, 24, 24)
 sharePanel.BorderSizePixel = 0
 sharePanel.Visible = false
