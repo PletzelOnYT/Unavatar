@@ -81,7 +81,7 @@ local function getHierarchy(instance: Instance)
 		table.insert(
 			hierarchy,
 			1,
-			EntryKeyByInstance[current] or current.Name
+			current.Name
 		)
 
 		current = current.Parent
@@ -174,7 +174,7 @@ for _, Instance in ipairs(Descendants) do
 		-- MeshPart properties.
 		if Instance:IsA("MeshPart") then
 			Entry.MeshId = Instance.MeshId
-			Entry.TextureID = Instance.TextureID
+			Entry.TextureId = Instance.TextureID
 		end
 
 		-- SpecialMesh properties.
@@ -395,12 +395,15 @@ for _, Instance in ipairs(Descendants) do
 		local connectedJoints = JointsByPart[Instance] or {}
 		local serializedJoints = {}
 
+		-- Prefer the joint for which this part is Part1; that is normally
+		-- the joint that defines this part's local placement under its parent.
+		table.sort(connectedJoints, function(a, b)
+			return (a.Part1 == Instance) and (b.Part1 ~= Instance)
+		end)
+
 		for _, Joint in ipairs(connectedJoints) do
 			local jointData = jointToTable(Joint)
-
-			if jointData then
-				table.insert(serializedJoints, jointData)
-			end
+			if jointData then table.insert(serializedJoints, jointData) end
 		end
 
 		if #serializedJoints > 0 then

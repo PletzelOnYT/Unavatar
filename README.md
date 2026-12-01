@@ -1,24 +1,24 @@
-# 🧬 Unavatar (v2.2)
+# 🧬 Unavatar (review build)
 > **An advanced, fully client-sided Roblox morphing and customization script.**
 
 [![Version](https://img.shields.io/badge/Version-2.2.0-blue)](https://github.com/PletzelOnYT/Unavatar)
-[![Status](https://img.shields.io/badge/Status-Active-green)](https://github.com/PletzelOnYT/Unavatar)
+[![Status](https://img.shields.io/badge/Status-Review-orange)](https://github.com/PletzelOnYT/Unavatar)
 
 > ⚠️ **WARNING:** This script includes anatomical morphing features. **BEWARE.**
 
 ---
 
 ## 🆕 What's New in v2.2
-- 👥 **Player Detection System**: Added a shared `UnavatarData` folder in Workspace so players running the script can automatically detect who else is using it.
-- 📖 **Improved Documentation**: Added "How It Works" section to accurately explain Roblox client-server replication.
-- 🛡️ **Clarified Visibility**: Morphs are 100% client-sided, but the detection system lets script users find each other in the server.
+- 👥 **No Shared Player Registry**: Removed the misleading client-created `UnavatarData` folder.
+- 📖 **Improved Documentation**: Clarified client-only visibility and the limits of local scripts.
+- 🛡️ **Clarified Visibility**: Morphs are local to the client. This build does not synchronize morphs or detect other users running the script.
 
 ---
 
 ## ⚙️ How It Works
 - **The 1-Line Loader**: `game:HttpGet` simply downloads the raw text of the script from GitHub. `loadstring` executes that text locally on your device. No external server is required.
-- **Client-Sided Visibility**: Because this script is **100% client-sided**, all visual changes (meshes, scaling, physics) only happen on your screen. Other players will **not** see your morph unless they are also running this script. Roblox's security (FilteringEnabled) prevents local character modifications from syncing to the server.
-- **Player Detection**: The script creates a shared folder in `workspace.UnavatarData` with each player's name and current morph. This lets clients detect who else is running Unavatar, opening the door for future features like player lists or shared morph sessions.
+- **Client-Sided Visibility**: All visual changes (meshes, scaling, physics) happen only on the current client. Other clients do not receive these changes, even if they run their own copy of the script.
+- **No Synchronization**: The script creates no shared registry. A folder or ValueObject created by one client in Workspace is not replicated to other clients. Shared morph visibility requires a server-authorized RemoteEvent/RemoteFunction and server-side validation.
 
 ---
 
@@ -48,7 +48,7 @@ This project is a major overhaul of the original **[clemon_roclothes](https://gi
 
 Copy and paste this exact line into your Roblox executor (e.g., Delta, Fluxus) and execute:
 
-`loadstring(game:HttpGet("https://raw.githubusercontent.com/PletzelOnYT/Unavatar/main/UnavatarUI.lua"))()`
+`loadstring(game:HttpGet("https://raw.githubusercontent.com/PletzelOnYT/Unavatar/chatgpt/local-only-repair/UnavatarUI.lua"))()`
 
 **Using the UI:** A "U" button will appear in the bottom-right. Click to expand, click buttons to trigger actions, and drag the "U" to move the menu.
 
@@ -58,9 +58,9 @@ Copy and paste this exact line into your Roblox executor (e.g., Delta, Fluxus) a
 | Key | Action | Description |
 | :---: | :--- | :--- |
 | **`C`** | Toggle Clothes | Toggles visibility of clothing/UV textures. |
-| **`P`** | Next Morph (All) | Cycles morph and applies to **everyone** (if they have the script). |
+| **`P`** | Next Morph (All) | Cycles morph and applies it to every visible player character on this client. |
 | **`M`** | Next Morph (Local)| 🌟 Cycles morph and applies **ONLY to you**. |
-| **`B`** | Apply to All | Forces your current morph onto everyone (if they have the script). |
+| **`B`** | Apply to All | Applies your current morph to every visible player character on this client. |
 | **`]`** | Scale Up | Increases breast/butt scale by `0.1`. |
 | **`[`** | Scale Down | Decreases breast/butt scale by `0.1`. |
 | **`;`** | Breast Bounce + | Increases breast spring physics bounce. |
@@ -77,3 +77,13 @@ Copy and paste this exact line into your Roblox executor (e.g., Delta, Fluxus) a
 
 ---
 *Made with ❤️ by [PletzelOnYT](https://github.com/PletzelOnYT) | Based on the original work by [clemonlang](https://github.com/clemonlang)*
+
+
+## Review build notes
+
+- This is an experimental client-only review branch, not a verified release.
+- UI buttons call local BindableEvent controls directly; they do not simulate keyboard input.
+- “Next Morph (All)” and “Apply to All” only change character visuals on this client. They do not change other players' own screens.
+- Mesh loading, external Spring loading, and some asset operations depend on executor permissions and asset availability.
+- No Roblox Studio or Delta runtime test has been performed. Test in a private place and inspect Output for warnings before relying on it.
+- Do not copy this branch into main until the review and runtime testing are complete.
