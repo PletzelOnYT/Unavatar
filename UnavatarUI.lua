@@ -228,6 +228,7 @@ copyShare.TextSize = 12
 copyShare.Text = "Copy All Messages"
 copyShare.ZIndex = 21
 copyShare.Parent = sharePanel
+local shareStatus
 local shareMessages = {}
 local shareMessageIndex = 1
 copyShare.Text = "Copy Next Line"
@@ -262,7 +263,7 @@ copyShare.Activated:Connect(function()
         copyShare.Text = "All Lines Copied"
     end
 end)
-local shareStatus = Instance.new("TextLabel")
+shareStatus = Instance.new("TextLabel")
 shareStatus.Size = UDim2.new(1, -170, 0, 30)
 shareStatus.Position = UDim2.new(0, 168, 1, -40)
 shareStatus.BackgroundTransparency = 1
