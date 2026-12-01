@@ -141,8 +141,8 @@ openButton.LayoutOrder = 11
 
 panel = Instance.new("Frame")
 panel.Name = "CommunityPanel"
-panel.Size = UDim2.fromOffset(390, 470)
-panel.Position = UDim2.new(0.5, -195, 0.5, -215)
+panel.Size = UDim2.fromOffset(390, 500)
+panel.Position = UDim2.new(0.5, -195, 0.5, -250)
 panel.BackgroundColor3 = Color3.fromRGB(22, 26, 34)
 panel.BorderSizePixel = 0
 panel.Visible = false
@@ -304,7 +304,7 @@ syncButton = makeButton(panel, "Enable Live Sync", UDim2.new(0.52, 5, 0, 158), U
     end)
 end)
 
-makeButton(panel, "Refresh Library", UDim2.fromOffset(10, 198), UDim2.new(1, -20, 0, 30), function()
+makeButton(panel, "Refresh Library", UDim2.fromOffset(10, 198), UDim2.new(0.48, -5, 0, 30), function()
     task.spawn(function()
         local ok, result = pcall(function()
             return apiRequest("GET", "/v1/morphs?limit=25&q=" .. HttpService:UrlEncode(searchBox.Text))
@@ -351,10 +351,45 @@ makeButton(panel, "Refresh Library", UDim2.fromOffset(10, 198), UDim2.new(1, -20
     end)
 end)
 
+makeButton(panel, "Import JSON", UDim2.new(0.52, 5, 0, 198), UDim2.new(0.48, -15, 0, 30), function()
+    task.spawn(function()
+        local ok, result = pcall(function()
+            if importBox.Text == "" then error("Paste a compatible morph JSON object first.") end
+            local data = HttpService:JSONDecode(importBox.Text)
+            if type(data) ~= "table" then error("Morph JSON must be an object.") end
+            applyRemoteMorph(LocalPlayer.UserId, data)
+        end)
+        if ok then
+            setStatus("Imported morph. You can now submit it to the community.")
+        else
+            setStatus("Import failed: " .. tostring(result))
+        end
+    end)
+end)
+
+local importBox = Instance.new("TextBox")
+importBox.Size = UDim2.new(1, -20, 0, 68)
+importBox.Position = UDim2.fromOffset(10, 236)
+importBox.BackgroundColor3 = Color3.fromRGB(38, 44, 55)
+importBox.BorderSizePixel = 0
+importBox.PlaceholderText = "Advanced: paste Unavatar-compatible morph JSON here..."
+importBox.Text = ""
+importBox.TextColor3 = Color3.new(1, 1, 1)
+importBox.PlaceholderColor3 = Color3.fromRGB(150, 160, 175)
+importBox.TextSize = 10
+importBox.Font = Enum.Font.Code
+importBox.TextWrapped = true
+importBox.TextXAlignment = Enum.TextXAlignment.Left
+importBox.TextYAlignment = Enum.TextYAlignment.Top
+importBox.MultiLine = true
+importBox.ClearTextOnFocus = false
+importBox.Parent = panel
+Instance.new("UICorner", importBox).CornerRadius = UDim.new(0, 6)
+
 local morphList = Instance.new("ScrollingFrame")
 morphList.Name = "MorphList"
-morphList.Size = UDim2.new(1, -20, 1, -243)
-morphList.Position = UDim2.fromOffset(10, 236)
+morphList.Size = UDim2.new(1, -20, 1, -350)
+morphList.Position = UDim2.fromOffset(10, 312)
 morphList.BackgroundColor3 = Color3.fromRGB(30, 35, 45)
 morphList.BorderSizePixel = 0
 morphList.ScrollBarThickness = 5
