@@ -9,9 +9,8 @@
 ---
 
 ## 🆕 What's New in v2.2
-- 👥 **No Shared Player Registry**: Removed the misleading client-created `UnavatarData` folder.
-- 📖 **Improved Documentation**: Clarified client-only visibility and the limits of local scripts.
-- 🛡️ **Clarified Visibility**: Morphs are local to the client. This build does not synchronize morphs or detect other users running the script.
+- 🌐 **Optional Avatar Sync**: Compatible Unavatar clients can exchange temporary morph snapshots through a user-deployed Cloudflare Worker.
+- 📖 **Improved Documentation**: Explains local morphing and optional client-side visual synchronization.
 
 ---
 
