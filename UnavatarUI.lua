@@ -122,12 +122,12 @@ local function createMenuButton(text, keyCode, layoutOrder)
 end
 
 -- 3. Create Buttons mapped to Unavatar's features
-createMenuButton("👕 Toggle Clothes", Enum.KeyCode.C, 1)          -- Toggles UV / Clothing state
-createMenuButton("🔄 Next Morph (All)", Enum.KeyCode.P, 2)        -- Cycles morph for EVERYONE
-createMenuButton("👤 Morph Only Me", Enum.KeyCode.M, 3)           -- NEW: Cycles morph for LOCAL PLAYER ONLY
-createMenuButton("👥 Apply to All", Enum.KeyCode.B, 4)            -- Applies current morph to all players
-createMenuButton("➕ Scale Up", Enum.KeyCode.RightBracket, 5)     -- Increases breast/butt scale
-createMenuButton("➖ Scale Down", Enum.KeyCode.LeftBracket, 6)    -- Decreases breast/butt scale
+createMenuButton("👕 Toggle Clothes", Enum.KeyCode.C, 1)
+createMenuButton("🔄 Next Morph (All)", Enum.KeyCode.P, 2)
+createMenuButton("👤 Morph Only Me", Enum.KeyCode.M, 3)
+createMenuButton("👥 Apply to All", Enum.KeyCode.B, 4)
+createMenuButton("➕ Scale Up", Enum.KeyCode.RightBracket, 5)
+createMenuButton("➖ Scale Down", Enum.KeyCode.LeftBracket, 6)
 createMenuButton("🍈 Breast Bounce +", Enum.KeyCode.Semicolon, 7)
 createMenuButton("🍈 Breast Bounce -", Enum.KeyCode.Quote, 8)
 createMenuButton("🍑 Butt Bounce +", Enum.KeyCode.Period, 9)
