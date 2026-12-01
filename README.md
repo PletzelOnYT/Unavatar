@@ -114,3 +114,19 @@ The codename is a label, not a lookup key: every message line contains part of t
 - Mesh loading, external Spring loading, and some asset operations depend on executor permissions and asset availability.
 - No Roblox Studio or Delta runtime test has been performed. Test in a private place and inspect Output for warnings before relying on it.
 - Do not copy this branch into main until the review and runtime testing are complete.
+
+
+## 🌐 Community Avatars
+
+Approved presets are stored as individual JSON files in `CommunityAvatars/` on the public `main` branch. The client reads the GitHub folder listing and derives each preset's display name and short code from its filename:
+
+- `twilight___dfrys.json` → name `twilight`, code `dfrys`
+- `fliers___fliers2.json` → name `fliers`, code `fliers2`
+
+The Community Avatars panel supports refreshing, searching, loading by preset code, and applying a selected preset locally. Preset files use the JSON-safe morph format produced by Unavatar's serializer (including tagged EnumItems and mixed-key tables). The client validates each downloaded file before applying it; downloaded text is treated as data, never executed as Luau.
+
+Only approved files placed in this folder appear in the community list. Unapproved custom morphs remain shareable through the separate manual chat-morph feature. To submit a morph, send the morph export or chat-share payload to the project owner through the project's Discord submission channel; the owner reviews it and manually adds an approved JSON file to GitHub. No Discord webhook or automatic repository write access is built into the client.
+
+### Community preset file format
+
+Each filename must match `character-name___presetcode.json` using letters, numbers, underscores, or hyphens. The file contents must be a serialized Unavatar morph object with a top-level `Limbs` section. Keep each approved preset under the 24 KB JSON import limit. Do not add unreviewed files to the approved folder.
