@@ -2742,7 +2742,27 @@ function run(Player)
 			SelectedMorph = Function.PartListDefault().ClemonFemale
 		}
 	end
+	-- ✅ NEW: Shared morph data for other players to see
+	local UnavatarFolder = workspace:FindFirstChild("UnavatarData")
+	if not UnavatarFolder then
+		UnavatarFolder = Instance.new("Folder")
+		UnavatarFolder.Name = "UnavatarData"
+		UnavatarFolder.Parent = workspace
+	end
 
+	local PlayerMorphData = Instance.new("Folder")
+	PlayerMorphData.Name = Player.Name
+	PlayerMorphData.Parent = UnavatarFolder
+
+	local CurrentMorphValue = Instance.new("StringValue")
+	CurrentMorphValue.Name = "CurrentMorph"
+	CurrentMorphValue.Value = "ClemonFemale"
+	CurrentMorphValue.Parent = PlayerMorphData
+
+	local IsRunningValue = Instance.new("BoolValue")
+	IsRunningValue.Name = "IsRunning"
+	IsRunningValue.Value = true
+	IsRunningValue.Parent = PlayerMorphData
 	local PlayerData = {
 		[Player.Name] = Function.PlayerDataDefault()
 	}
@@ -3863,12 +3883,14 @@ function run(Player)
 					task.spawn(function()
 						PlayerData[player.Name]["SelectedMorph"] = Function.PartListDefault()[morph]
 						Function.CharacterExecute(player.Character, player.Name)
+						CurrentMorphValue.Value = morph
 						warn("Morph changed to " ..morph)
 						
 					end)
 				end
 			end
-																	-- ✅ NEW: Morph ONLY the local player
+																	
+						-- ✅ NEW: Morph ONLY the local player
 			if input.KeyCode == Enum.KeyCode.M then
 				local partList = Function.PartListDefault()
 				local keys = {}
@@ -3882,6 +3904,7 @@ function run(Player)
 				task.spawn(function()
 					PlayerData[Player.Name]["SelectedMorph"] = Function.PartListDefault()[morph]
 					Function.CharacterExecute(Player.Character, Player.Name)
+					CurrentMorphValue.Value = morph -- ✅ Added this so shared data updates!
 					warn("[LOCAL ONLY] Morph changed to " .. morph)
 				end)
 			end
@@ -3949,7 +3972,12 @@ function run(Player)
 			Function.CharacterExecute(workspace:FindFirstChild(Command[2]),Command[2])
 		end
 	end)
-
+	-- ✅ NEW: Clean up shared data when player leaves
+	Players.PlayerRemoving:Connect(function(removedPlayer)
+		if UnavatarFolder:FindFirstChild(removedPlayer.Name) then
+			UnavatarFolder[removedPlayer.Name]:Destroy()
+		end
+	end)
 end
 
 task.wait(1)
