@@ -3877,8 +3877,8 @@ function run(Player)
 		inspect(morph, 1)
 	end
 
+	local stopChatListener
 	if chatSync then
-		local stopChatListener
 		local function startChatListener()
 			if stopChatListener then stopChatListener() end
 			local ok, result = pcall(function()
