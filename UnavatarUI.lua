@@ -160,7 +160,12 @@ end)
 
 -- Toggle menu visibility on main button click
 local isMenuOpen = false
+local suppressToggleAfterDrag = false
 mainFrame.Activated:Connect(function()
+    if suppressToggleAfterDrag then
+        suppressToggleAfterDrag = false
+        return
+    end
     isMenuOpen = not isMenuOpen
     menuFrame.Visible = isMenuOpen
     if isMenuOpen then
@@ -190,6 +195,9 @@ end)
 UserInputService.InputChanged:Connect(function(input)
     if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
         local delta = input.Position - dragStart
+        if delta.Magnitude > 5 then
+            suppressToggleAfterDrag = true
+        end
         mainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
     end
 end)
