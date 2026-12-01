@@ -51,12 +51,13 @@ titleLabel.Parent = mainFrame
 -- Expandable Menu Frame
 local menuFrame = Instance.new("Frame")
 menuFrame.Name = "MenuFrame"
-menuFrame.Size = UDim2.new(0, 160, 0, 0)
-menuFrame.Position = UDim2.new(0, 0, 1, 8)
-menuFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+menuFrame.Size = UDim2.new(0, 440, 0, 282)
+menuFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+menuFrame.Position = UDim2.fromScale(0.5, 0.5)
+menuFrame.BackgroundColor3 = Color3.fromRGB(0, 45, 235)
 menuFrame.BorderSizePixel = 0
 menuFrame.Visible = false
-menuFrame.Parent = mainFrame
+menuFrame.Parent = screenGui
 
 local menuCorner = Instance.new("UICorner")
 menuCorner.CornerRadius = UDim.new(0, 12)
@@ -64,19 +65,84 @@ menuCorner.Parent = menuFrame
 
 local menuStroke = Instance.new("UIStroke")
 menuStroke.Thickness = 2
-menuStroke.Color = Color3.fromRGB(80, 180, 255)
+menuStroke.Color = Color3.fromRGB(10, 20, 90)
 menuStroke.Parent = menuFrame
 
-local listLayout = Instance.new("UIListLayout")
-listLayout.Padding = UDim.new(0, 6)
-listLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-listLayout.SortOrder = Enum.SortOrder.LayoutOrder
-listLayout.Parent = menuFrame
+local menuHeader = Instance.new("Frame")
+menuHeader.Name = "Header"
+menuHeader.Size = UDim2.new(1, 0, 0, 28)
+menuHeader.BackgroundColor3 = Color3.fromRGB(0, 20, 190)
+menuHeader.BorderSizePixel = 0
+menuHeader.ZIndex = 5
+menuHeader.Parent = menuFrame
 
-local padding = Instance.new("UIPadding")
-padding.PaddingTop = UDim.new(0, 6)
-padding.PaddingBottom = UDim.new(0, 6)
-padding.Parent = menuFrame
+local menuHeaderTitle = Instance.new("TextLabel")
+menuHeaderTitle.Size = UDim2.new(1, -58, 1, 0)
+menuHeaderTitle.Position = UDim2.new(0, 8, 0, 0)
+menuHeaderTitle.BackgroundTransparency = 1
+menuHeaderTitle.Text = "UNAVATAR"
+menuHeaderTitle.TextColor3 = Color3.new(1, 1, 1)
+menuHeaderTitle.Font = Enum.Font.GothamBold
+menuHeaderTitle.TextSize = 12
+menuHeaderTitle.TextXAlignment = Enum.TextXAlignment.Center
+menuHeaderTitle.ZIndex = 6
+menuHeaderTitle.Parent = menuHeader
+
+local closeMenu = Instance.new("TextButton")
+closeMenu.Size = UDim2.new(0, 24, 0, 22)
+closeMenu.Position = UDim2.new(1, -27, 0, 3)
+closeMenu.BackgroundColor3 = Color3.fromRGB(175, 35, 35)
+closeMenu.Text = "X"
+closeMenu.TextColor3 = Color3.new(1, 1, 1)
+closeMenu.Font = Enum.Font.GothamBold
+closeMenu.TextSize = 12
+closeMenu.BorderSizePixel = 0
+closeMenu.ZIndex = 7
+closeMenu.Parent = menuHeader
+
+local menuContent = Instance.new("Frame")
+menuContent.Name = "MenuContent"
+menuContent.Position = UDim2.new(0, 8, 0, 36)
+menuContent.Size = UDim2.new(0, 268, 1, -44)
+menuContent.BackgroundTransparency = 1
+menuContent.Parent = menuFrame
+
+local listLayout = Instance.new("UIGridLayout")
+listLayout.CellSize = UDim2.new(0, 130, 0, 32)
+listLayout.CellPadding = UDim2.new(0, 6, 0, 6)
+listLayout.FillDirectionMaxCells = 2
+listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+listLayout.Parent = menuContent
+
+local infoPanel = Instance.new("Frame")
+infoPanel.Name = "InfoPanel"
+infoPanel.Position = UDim2.new(0, 284, 0, 38)
+infoPanel.Size = UDim2.new(1, -292, 1, -46)
+infoPanel.BackgroundColor3 = Color3.fromRGB(0, 35, 190)
+infoPanel.BorderSizePixel = 0
+infoPanel.Parent = menuFrame
+
+local infoText = Instance.new("TextLabel")
+infoText.Size = UDim2.new(1, -12, 0, 52)
+infoText.Position = UDim2.new(0, 6, 0, 8)
+infoText.BackgroundTransparency = 1
+infoText.Text = "Morph tools\nCommunity presets\nManual sharing"
+infoText.TextColor3 = Color3.new(1, 1, 1)
+infoText.Font = Enum.Font.GothamMedium
+infoText.TextSize = 12
+infoText.TextWrapped = true
+infoText.Parent = infoPanel
+
+local infoPlaceholder = Instance.new("TextLabel")
+infoPlaceholder.Size = UDim2.new(1, -12, 0, 70)
+infoPlaceholder.Position = UDim2.new(0, 6, 0, 70)
+infoPlaceholder.BackgroundTransparency = 1
+infoPlaceholder.Text = "Discord\nlink coming soon"
+infoPlaceholder.TextColor3 = Color3.fromRGB(220, 230, 255)
+infoPlaceholder.Font = Enum.Font.GothamBold
+infoPlaceholder.TextSize = 13
+infoPlaceholder.TextWrapped = true
+infoPlaceholder.Parent = infoPanel
 
 -- Function to create styled menu buttons
 local controls = playerGui:WaitForChild("UnavatarLocalControls", 20)
@@ -98,23 +164,23 @@ local actionByLabel = {
 local function createMenuButton(text, actionName, layoutOrder)
     local btn = Instance.new("TextButton")
     btn.Name = text .. "Btn"
-    btn.Size = UDim2.new(1, -12, 0, 32)
-    btn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    btn.Size = UDim2.new(0, 130, 0, 32)
+    btn.BackgroundColor3 = Color3.fromRGB(48, 48, 58)
     btn.Text = text
     btn.TextColor3 = Color3.fromRGB(255, 255, 255)
     btn.TextScaled = true
     btn.Font = Enum.Font.GothamMedium
     btn.BorderSizePixel = 0
     btn.LayoutOrder = layoutOrder
-    btn.Parent = menuFrame
+    btn.Parent = menuContent
     
     local btnCorner = Instance.new("UICorner")
-    btnCorner.CornerRadius = UDim.new(0, 6)
+    btnCorner.CornerRadius = UDim.new(0, 2)
     btnCorner.Parent = btn
     
     -- Hover effects
     btn.MouseEnter:Connect(function()
-        btn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+        btn.BackgroundColor3 = Color3.fromRGB(75, 85, 115)
     end)
     
     btn.MouseLeave:Connect(function()
@@ -128,8 +194,8 @@ local function createMenuButton(text, actionName, layoutOrder)
         else
             warn("Unavatar UI: missing action " .. actionName)
         end
-        btn.BackgroundColor3 = Color3.fromRGB(80, 180, 255)
-        btn.TextColor3 = Color3.fromRGB(25, 25, 25)
+        btn.BackgroundColor3 = Color3.fromRGB(0, 105, 55)
+        btn.TextColor3 = Color3.fromRGB(255, 255, 255)
         task.delay(0.15, function()
             if btn.Parent then
                 btn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
@@ -159,7 +225,8 @@ createMenuButton("🌐 Community Avatars", "OpenCommunityAvatars", 12)
 local sharePanel = Instance.new("Frame")
 sharePanel.Name = "ChatMorphSharePanel"
 sharePanel.Size = UDim2.new(0, 360, 0, 270)
-sharePanel.Position = UDim2.new(0.5, -180, 0.5, -135)
+sharePanel.AnchorPoint = Vector2.new(0.5, 0.5)
+sharePanel.Position = UDim2.fromScale(0.5, 0.5)
 sharePanel.BackgroundColor3 = Color3.fromRGB(24, 24, 24)
 sharePanel.BorderSizePixel = 0
 sharePanel.Visible = false
@@ -311,7 +378,8 @@ local communityPresets = {}
 local communityPanel = Instance.new("Frame")
 communityPanel.Name = "CommunityAvatarsPanel"
 communityPanel.Size = UDim2.new(0, 390, 0, 410)
-communityPanel.Position = UDim2.new(0.5, -195, 0.5, -205)
+communityPanel.AnchorPoint = Vector2.new(0.5, 0.5)
+communityPanel.Position = UDim2.fromScale(0.5, 0.5)
 communityPanel.BackgroundColor3 = Color3.fromRGB(24, 24, 24)
 communityPanel.BorderSizePixel = 0
 communityPanel.Visible = false
@@ -452,7 +520,8 @@ communityExportButton.Parent = communityPanel
 local communityExportPanel = Instance.new("Frame")
 communityExportPanel.Name = "CommunityMorphExportPanel"
 communityExportPanel.Size = UDim2.new(0, 360, 0, 300)
-communityExportPanel.Position = UDim2.new(0.5, -180, 0.5, -150)
+communityExportPanel.AnchorPoint = Vector2.new(0.5, 0.5)
+communityExportPanel.Position = UDim2.fromScale(0.5, 0.5)
 communityExportPanel.BackgroundColor3 = Color3.fromRGB(24, 24, 24)
 communityExportPanel.BorderSizePixel = 0
 communityExportPanel.Visible = false
@@ -707,7 +776,7 @@ end)
 
 -- Auto-resize menu frame to fit all buttons perfectly
 listLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-    menuFrame.Size = UDim2.new(0, 160, 0, listLayout.AbsoluteContentSize.Y + 12)
+    -- The centered panel uses a fixed two-column grid.
 end)
 
 -- Community section is opened by its dedicated menu button.
@@ -732,6 +801,7 @@ mainFrame.Activated:Connect(function()
     end
     isMenuOpen = not isMenuOpen
     menuFrame.Visible = isMenuOpen
+    mainFrame.Visible = not isMenuOpen
     if isMenuOpen then
         titleLabel.Text = "✕"
         mainFrame.BackgroundColor3 = Color3.fromRGB(80, 180, 255)
