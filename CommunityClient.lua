@@ -351,6 +351,7 @@ makeButton(panel, "Refresh Library", UDim2.fromOffset(10, 198), UDim2.new(0.48, 
     end)
 end)
 
+local importBox
 makeButton(panel, "Import JSON", UDim2.new(0.52, 5, 0, 198), UDim2.new(0.48, -15, 0, 30), function()
     task.spawn(function()
         local ok, result = pcall(function()
@@ -367,7 +368,7 @@ makeButton(panel, "Import JSON", UDim2.new(0.52, 5, 0, 198), UDim2.new(0.48, -15
     end)
 end)
 
-local importBox = Instance.new("TextBox")
+importBox = Instance.new("TextBox")
 importBox.Size = UDim2.new(1, -20, 0, 68)
 importBox.Position = UDim2.fromOffset(10, 236)
 importBox.BackgroundColor3 = Color3.fromRGB(38, 44, 55)
