@@ -11,16 +11,41 @@ const MAX_SYNC_BYTES = 48_000;
 const MAX_NODES = 6_000;
 const MAX_DEPTH = 20;
 const SYNC_TTL_MS = 300_000;
-const ALLOWED_ENUMS = new Set([
-  "Enum.Material.SmoothPlastic", "Enum.Material.Plastic", "Enum.Material.Neon",
-  "Enum.Material.Metal", "Enum.Material.Wood", "Enum.Material.WoodPlanks",
-  "Enum.Material.Fabric", "Enum.Material.Glass", "Enum.Material.ForceField",
-  "Enum.PartType.Block", "Enum.PartType.Ball", "Enum.PartType.Cylinder",
-  "Enum.MeshType.Head", "Enum.MeshType.Sphere", "Enum.MeshType.Cylinder",
-  "Enum.MeshType.FileMesh",
-  "Enum.NormalId.Front", "Enum.NormalId.Back", "Enum.NormalId.Left",
-  "Enum.NormalId.Right", "Enum.NormalId.Top", "Enum.NormalId.Bottom",
-]);
+const ALLOWED_ENUM_TYPES = new Set(["Material", "PartType", "MeshType", "NormalId"]);
+
+const ADMIN_PAGE = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unavatar Moderation</title><style>
+*{box-sizing:border-box}body{margin:0;background:#10141c;color:#edf2fa;font:14px system-ui,sans-serif}
+main{max-width:900px;margin:32px auto;padding:20px}h1{margin:0 0 8px}p{color:#aab6c8}
+input,button{font:inherit;border:0;border-radius:7px;padding:10px}input{background:#252d3b;color:white;width:min(520px,100%)}
+button{cursor:pointer;background:#397dbb;color:white;margin:4px}button.reject{background:#8c3d48}
+.card{background:#1b2330;border:1px solid #303b4c;border-radius:10px;padding:14px;margin:12px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;background:#111722;padding:10px;border-radius:7px}
+#status{min-height:22px;color:#9ecbff}
+</style></head><body><main>
+<h1>Unavatar moderation</h1><p>Review submitted morph data before approving it into the public library.</p>
+<label>Admin token (kept in this page's memory only)<br><input id="token" type="password" autocomplete="off" placeholder="Cloudflare ADMIN_TOKEN"></label>
+<button id="load">Load pending submissions</button><div id="status"></div><section id="queue"></section>
+</main><script>
+const $=id=>document.getElementById(id);
+const headers=()=>({Authorization:"Bearer "+$("token").value,"Content-Type":"application/json"});
+async function api(path,options={}){const r=await fetch(path,{...options,headers:headers()});const d=await r.json();if(!r.ok)throw new Error(d.error||"HTTP "+r.status);return d}
+async function load(){ $("status").textContent="Loading…";$("queue").replaceChildren();try{
+const d=await api("/v1/admin/submissions");if(!d.submissions.length){$("status").textContent="No pending submissions.";return}
+$("status").textContent=d.submissions.length+" pending submission(s).";
+for(const s of d.submissions){const card=document.createElement("article");card.className="card";
+const h=document.createElement("h3");h.textContent=s.name+" — "+s.author_name;card.append(h);
+const p=document.createElement("p");p.textContent=s.description||"No description";card.append(p);
+const preview=document.createElement("pre");preview.textContent="Loading submitted morph data…";card.append(preview);
+api("/v1/admin/submissions/"+encodeURIComponent(s.id)).then(x=>{preview.textContent=JSON.stringify(x.data,null,2)}).catch(e=>{preview.textContent="Preview unavailable: "+e.message});
+const approve=document.createElement("button");approve.textContent="Approve";approve.onclick=()=>moderate(s.id,"approve",card);card.append(approve);
+const reject=document.createElement("button");reject.className="reject";reject.textContent="Reject";reject.onclick=()=>moderate(s.id,"reject",card);card.append(reject);
+$("queue").append(card)}
+}catch(e){$("status").textContent="Error: "+e.message}}
+async function moderate(id,action,card){try{await api("/v1/admin/submissions/"+encodeURIComponent(id)+"/"+action,{method:"POST",body:"{}"});card.remove();$("status").textContent="Submission "+action+"d."}catch(e){$("status").textContent="Error: "+e.message}}
+$("load").onclick=load;
+</script></body></html>`;
 
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
@@ -50,7 +75,10 @@ function validateTree(root: unknown, maxBytes: number): void {
     if (depth > MAX_DEPTH) throw new Error("Morph nesting is too deep.");
     if (typeof value === "string") {
       if (value.length > 16_384) throw new Error("A morph string is too long.");
-      if (value.startsWith("Enum.") && !ALLOWED_ENUMS.has(value)) throw new Error("Morph contains an unsupported enum value.");
+      if (value.startsWith("Enum.")) {
+        const match = value.match(/^Enum\.([A-Za-z_]+)\.([A-Za-z0-9_]+)$/);
+        if (!match || !ALLOWED_ENUM_TYPES.has(match[1])) throw new Error("Morph contains an unsupported enum value.");
+      }
       return;
     }
     if (typeof value === "number") {
@@ -143,6 +171,7 @@ export default {
       }});
     }
     try {
+      if (path === "/admin" && request.method === "GET") return new Response(ADMIN_PAGE, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
       if (path === "/health" && request.method === "GET") return json({ ok: true, service: "unavatar-community-api", version: 1 });
 
       if (path === "/v1/morphs" && request.method === "GET") {
@@ -199,6 +228,16 @@ export default {
         }
         await notify(env, "📥 New Unavatar morph submission: **" + name.replace(/[*_~`]/g, "") + "** by " + authorName.replace(/[*_~`]/g, "") + " — pending review.");
         return json({ ok: true, submissionId: id, status: "pending" }, 201);
+      }
+
+      const adminSubmissionMatch = path.match(/^\\/v1\\/admin\\/submissions\\/([a-f0-9-]{20,64})$/i);
+      if (adminSubmissionMatch && request.method === "GET") {
+        if (!(await requireAdmin(request, env))) return error("Unauthorized.", 401);
+        const row = await env.DB.prepare("SELECT id,name,author_name,description,object_key,status FROM submissions WHERE id=?").bind(adminSubmissionMatch[1]).first<any>();
+        if (!row) return error("Submission not found.", 404);
+        const object = await env.MORPH_DATA.get(row.object_key);
+        if (!object) return error("Submission data is missing.", 503);
+        return json({ ok: true, submission: { id: row.id, name: row.name, status: row.status }, data: await object.json() });
       }
 
       if (path === "/v1/admin/submissions" && request.method === "GET") {
