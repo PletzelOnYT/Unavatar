@@ -782,7 +782,7 @@ end)
 -- Community section is opened by its dedicated menu button.
 local originalCreateMenuButton = createMenuButton
 -- Open the panel when the community button is pressed (without changing core controls).
-for _, candidate in ipairs(menuFrame:GetChildren()) do
+for _, candidate in ipairs(menuContent:GetChildren()) do
     if candidate:IsA("TextButton") and string.find(candidate.Text, "Community Avatars", 1, true) then
         candidate.Activated:Connect(function()
             communityPanel.Visible = not communityPanel.Visible
@@ -794,6 +794,13 @@ end
 -- Toggle menu visibility on main button click
 local isMenuOpen = false
 local suppressToggleAfterDrag = false
+
+closeMenu.Activated:Connect(function()
+    menuFrame.Visible = false
+    isMenuOpen = false
+    mainFrame.Visible = true
+end)
+
 mainFrame.Activated:Connect(function()
     if suppressToggleAfterDrag then
         suppressToggleAfterDrag = false
