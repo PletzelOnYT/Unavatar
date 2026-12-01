@@ -3736,7 +3736,7 @@ function run(Player)
 		ControlsFolder.Parent = PlayerGui
 	end
 
-	local controlNames = {"ToggleClothes","NextMorphAll","NextMorphLocal","ApplyToAll","ScaleUp","ScaleDown","BreastBounceUp","BreastBounceDown","ButtBounceUp","ButtBounceDown","ShareCurrentMorph"}
+	local controlNames = {"ToggleClothes","NextMorphAll","NextMorphLocal","ApplyToAll","ScaleUp","ScaleDown","BreastBounceUp","BreastBounceDown","ButtBounceUp","ButtBounceDown","ShareCurrentMorph","OpenCommunityAvatars"}
 	local communityImportEvent = ControlsFolder:FindFirstChild("ImportCommunityMorph")
 	if not communityImportEvent then
 		communityImportEvent = Instance.new("BindableEvent")
