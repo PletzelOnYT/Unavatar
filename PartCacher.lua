@@ -174,7 +174,7 @@ for _, Instance in ipairs(Descendants) do
 		-- MeshPart properties.
 		if Instance:IsA("MeshPart") then
 			Entry.MeshId = Instance.MeshId
-			Entry.TextureID = Instance.TextureID
+			Entry.TextureId = Instance.TextureID
 		end
 
 		-- SpecialMesh properties.
