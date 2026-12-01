@@ -3916,6 +3916,7 @@ function run(Player)
 	end
 
 	local stopChatListener
+	local chatShareConnection
 	if chatSync then
 		local function startChatListener()
 			if stopChatListener then stopChatListener() end
@@ -3947,7 +3948,7 @@ function run(Player)
 			end
 		end
 		startChatListener()
-		controlEvents.ShareCurrentMorph.Event:Connect(function()
+		chatShareConnection = controlEvents.ShareCurrentMorph.Event:Connect(function()
 			local selected = PlayerData[Player.Name] and PlayerData[Player.Name].SelectedMorph
 			if not selected then chatStatus:Fire("No active morph to share"); return end
 			local ok, packetOrError = pcall(function()
@@ -4104,6 +4105,7 @@ function run(Player)
 		for _, connection in ipairs(controlConnections) do connection:Disconnect() end
 		if stopConnection then stopConnection:Disconnect() end
 		if stopChatListener then stopChatListener(); stopChatListener = nil end
+		if chatShareConnection then chatShareConnection:Disconnect(); chatShareConnection = nil end
 	end
 	stopConnection = StopEvent.Event:Connect(stopController)
 
