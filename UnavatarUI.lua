@@ -1,5 +1,5 @@
 -- 1. Load the Unavatar repository script
-loadstring(game:HttpGet("https://raw.githubusercontent.com/PletzelOnYT/Unavatar/chatgpt/local-only-repair/ClemonRC.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/PletzelOnYT/Unavatar/main/ClemonRC.lua"))()
 
 -- 2. UI Setup
 local player = game.Players.LocalPlayer
@@ -209,3 +209,16 @@ UserInputService.InputEnded:Connect(function(input)
 end)
 
 print("✅ Unavatar UI loaded successfully! Click the 'U' button to open the control panel.")
+
+-- 5. Optional community library and live sync client.
+task.spawn(function()
+    local ok, err = pcall(function()
+        local source = game:HttpGet("https://raw.githubusercontent.com/PletzelOnYT/Unavatar/main/CommunityClient.lua")
+        local chunk, compileError = loadstring(source)
+        if not chunk then error(compileError) end
+        chunk()
+    end)
+    if not ok then
+        warn("Unavatar Community: could not start community UI: " .. tostring(err))
+    end
+end)
