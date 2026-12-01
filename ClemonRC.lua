@@ -2944,11 +2944,23 @@ function run(Player)
 		local objectName = ObjectInstance.Name:lower()
 		if objectName:find("uv") or objectName:find("texture") then
 
+			local texture = nil
 			if (objectName:find("shirt") or objectName:find("boob") or objectName:find("breast") or objectName:find("torso") or objectName:find("arm")) and Extra.Shirt then
-				ObjectInstance.TextureID = Extra.Shirt.ShirtTemplate
+				texture = Extra.Shirt.ShirtTemplate
+			elseif (objectName:find("pant") or objectName:find("butt") or objectName:find("ass") or objectName:find("leg")) and Extra.Pants then
+				texture = Extra.Pants.PantsTemplate
 			end
-			if (objectName:find("pant") or objectName:find("butt") or objectName:find("ass") or objectName:find("leg")) and Extra.Pants then
-				ObjectInstance.TextureID = Extra.Pants.PantsTemplate
+			if texture then
+				if ObjectInstance:IsA("MeshPart") then
+					ObjectInstance.TextureID = texture
+				else
+					local mesh = ObjectInstance:FindFirstChildOfClass("SpecialMesh")
+					if mesh then
+						mesh.TextureId = texture
+					else
+						warn("Unavatar: UV target has no mesh texture property: " .. ObjectInstance:GetFullName())
+					end
+				end
 			end
 			ObjectInstance.Transparency = 0.02
 
