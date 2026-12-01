@@ -1,5 +1,5 @@
 # 🧬 Unavatar
-> **An advanced, fully client-sided Roblox morphing and customization script.**
+> **An advanced Roblox morphing and customization script with optional community sharing.**
 
 [![Version](https://img.shields.io/badge/Version-2.2.0-blue)](https://github.com/PletzelOnYT/Unavatar)
 [![Status](https://img.shields.io/badge/Status-Client--Side-blue)](https://github.com/PletzelOnYT/Unavatar)
@@ -11,14 +11,22 @@
 ## 🆕 What's New in v2.2
 - 👥 **No Shared Player Registry**: Removed the misleading client-created `UnavatarData` folder.
 - 📖 **Improved Documentation**: Clarified client-only visibility and the limits of local scripts.
-- 🛡️ **Clarified Visibility**: Morphs are local to the client. This script does not synchronize morphs or detect other users running it.
+- 🌐 **Community Platform (in progress)**: Optional community submissions, a moderated morph library, and opt-in live sync are provided through a separately deployed backend.
 
 ---
 
 ## ⚙️ How It Works
 - **The 1-Line Loader**: `game:HttpGet` downloads the raw script text from GitHub. `loadstring` executes that text locally on your device. The basic morphing features do not require an external server.
-- **Client-Sided Visibility**: Visual changes (meshes, scaling, and related effects) happen only on the current client. Other clients do not receive these changes, even if they run their own copy of the script.
-- **No Synchronization**: The script creates no shared registry. A folder or ValueObject created by one client in Workspace is not replicated to other clients. Shared morph visibility requires a server-authorized RemoteEvent/RemoteFunction and server-side validation.
+- **Client-Sided Rendering**: Morphs are rendered locally by each client. Roblox does not replicate executor-created character parts to other players.
+- **Optional Community Services**: The separate Cloudflare Worker provides a moderated morph library and best-effort sync between compatible clients that opt in and report the same PlaceId/JobId. It does not create server-authoritative Roblox replication.
+
+---
+
+## 🌐 Community Features
+
+The optional community library, submission queue, moderation endpoints, Discord notifications, and live sync backend are documented in [`community-api/README.md`](community-api/README.md). The backend must be deployed and configured by the repository owner before these online features can work. The community client has an API URL placeholder in `CommunityClient.lua` that must be replaced with the deployed Worker URL.
+
+**Important:** executor clients can spoof their claimed Roblox identity and server identifiers. Live sync is a best-effort visual overlay, not trusted game state. Never put an admin token or Discord webhook URL in client code.
 
 ---
 
@@ -71,7 +79,7 @@ Copy and paste this line into your Roblox executor (for example, Delta) and exec
 ---
 
 ## ⚠️ Disclaimer
-- This script is **100% client-sided**.
+- Core morph rendering is client-sided; community features use the optional external backend.
 - Use responsibly. Do not use it to harass others or violate game Terms of Service.
 - Executor support, asset availability, and Roblox API changes may affect whether particular features work.
 - No Roblox Studio or Delta runtime test has been performed, so compatibility should not be considered runtime-verified.
