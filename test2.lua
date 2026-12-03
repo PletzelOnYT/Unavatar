@@ -1,6 +1,7 @@
 
 -- TEST.LUA LOADER + MOBILE MENU
--- Keeps Roblox default mobile movement and jump controls untouched
+-- Keeps Roblox default mobile movement and jump controls untouched.
+-- Floating menu button uses ≡ instead of C.
 
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
@@ -58,25 +59,25 @@ local function stroke(object, color, thickness, transparency)
 end
 
 --------------------------------------------------
--- C BUTTON
+-- MENU BUTTON (REPLACES FLOATING C BUTTON)
 --------------------------------------------------
 
-local cButton = Instance.new("TextButton")
-cButton.Name = "CButton"
-cButton.Size = UDim2.fromOffset(55, 55)
-cButton.Position = UDim2.new(0.87, 0, 0.55, 0)
-cButton.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
-cButton.Text = "C"
-cButton.TextColor3 = Color3.new(1, 1, 1)
-cButton.TextScaled = true
-cButton.Font = Enum.Font.GothamBold
-cButton.BorderSizePixel = 0
-cButton.Active = true
-cButton.ZIndex = 40
-cButton.Parent = gui
+local menuButton = Instance.new("TextButton")
+menuButton.Name = "MenuButton"
+menuButton.Size = UDim2.fromOffset(55, 55)
+menuButton.Position = UDim2.new(0.87, 0, 0.55, 0)
+menuButton.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+menuButton.Text = "≡"
+menuButton.TextColor3 = Color3.new(1, 1, 1)
+menuButton.TextScaled = true
+menuButton.Font = Enum.Font.GothamBold
+menuButton.BorderSizePixel = 0
+menuButton.Active = true
+menuButton.ZIndex = 40
+menuButton.Parent = gui
 
-corner(cButton, 12)
-stroke(cButton, Color3.fromRGB(65, 155, 255), 2)
+corner(menuButton, 12)
+stroke(menuButton, Color3.fromRGB(65, 155, 255), 2)
 
 --------------------------------------------------
 -- DRAGGING
@@ -133,7 +134,7 @@ local function makeDraggable(object, handle)
     end)
 end
 
-makeDraggable(cButton)
+makeDraggable(menuButton)
 
 --------------------------------------------------
 -- KEYBIND PANEL
@@ -155,7 +156,7 @@ stroke(panel, Color3.fromRGB(65, 155, 255), 2)
 local header = Instance.new("TextLabel")
 header.Size = UDim2.new(1, 0, 0, 43)
 header.BackgroundColor3 = Color3.fromRGB(38, 43, 55)
-header.Text = "CLEMONRC CONTROLS"
+header.Text = "TEST CONTROLS"
 header.TextColor3 = Color3.new(1, 1, 1)
 header.Font = Enum.Font.GothamBold
 header.TextSize = 14
@@ -214,12 +215,11 @@ for index, bindName in ipairs(binds) do
     button.ZIndex = 52
     button.Parent = list
 
-    Instance.new("UICorner", button).CornerRadius =
-        UDim.new(0, 8)
+    Instance.new("UICorner", button).CornerRadius = UDim.new(0, 8)
 
     button.Activated:Connect(function()
         warn(
-            "This shortcut needs its original ClemonRC function connected:",
+            "This shortcut needs its original TEST.lua function connected:",
             bindName
         )
     end)
@@ -229,7 +229,7 @@ end
 -- SHOW / HIDE PANEL
 --------------------------------------------------
 
-cButton.Activated:Connect(function()
+menuButton.Activated:Connect(function()
     panel.Visible = not panel.Visible
 end)
 
