@@ -1,27 +1,25 @@
 
--- CLEMONRC + CUSTOM ROBLOX-STYLE MOBILE CONTROLS
--- Custom joystick and jump button
--- No VirtualInputManager or simulated keyboard input
+-- TEST.LUA LOADER + MOBILE MENU
+-- Keeps Roblox default mobile movement and jump controls untouched
 
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
-local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
 --------------------------------------------------
--- LOAD CLEMONRC
+-- LOAD TEST.LUA
 --------------------------------------------------
 
 local success, err = pcall(function()
     loadstring(game:HttpGet(
-        "https://raw.githubusercontent.com/clemonlang/clemon_roclothes/refs/heads/main/ClemonRC.lua"
+        "https://raw.githubusercontent.com/PletzelOnYT/Unavatar/refs/heads/main/TEST.lua"
     ))()
 end)
 
 if not success then
-    warn("ClemonRC failed to load:", err)
+    warn("TEST.lua failed to load:", err)
 end
 
 --------------------------------------------------
@@ -58,179 +56,6 @@ local function stroke(object, color, thickness, transparency)
     s.Transparency = transparency or 0
     s.Parent = object
 end
-
---------------------------------------------------
--- CHARACTER HELPERS
---------------------------------------------------
-
-local character
-local humanoid
-
-local function updateCharacter()
-    character = player.Character or player.CharacterAdded:Wait()
-    humanoid = character:WaitForChild("Humanoid")
-end
-
-updateCharacter()
-
-player.CharacterAdded:Connect(function()
-    task.wait(0.5)
-    updateCharacter()
-end)
-
---------------------------------------------------
--- CUSTOM JOYSTICK
---------------------------------------------------
-
-local joystickBase = Instance.new("Frame")
-joystickBase.Name = "CustomJoystick"
-joystickBase.Size = UDim2.fromOffset(120, 120)
-joystickBase.AnchorPoint = Vector2.new(0.5, 0.5)
-joystickBase.Position = UDim2.new(0, 105, 1, -145)
-joystickBase.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-joystickBase.BackgroundTransparency = 0.45
-joystickBase.BorderSizePixel = 0
-joystickBase.Active = true
-joystickBase.ZIndex = 20
-joystickBase.Parent = gui
-
-corner(joystickBase)
-stroke(joystickBase, Color3.fromRGB(220, 220, 220), 2, 0.55)
-
-local joystickInner = Instance.new("Frame")
-joystickInner.Name = "Thumbstick"
-joystickInner.Size = UDim2.fromOffset(54, 54)
-joystickInner.AnchorPoint = Vector2.new(0.5, 0.5)
-joystickInner.Position = UDim2.fromScale(0.5, 0.5)
-joystickInner.BackgroundColor3 = Color3.fromRGB(220, 220, 220)
-joystickInner.BackgroundTransparency = 0.2
-joystickInner.BorderSizePixel = 0
-joystickInner.ZIndex = 21
-joystickInner.Parent = joystickBase
-
-corner(joystickInner)
-stroke(joystickInner, Color3.fromRGB(255, 255, 255), 1, 0.4)
-
-local joystickRadius = 42
-local joystickTouch = nil
-local moveDirection = Vector2.zero
-
-local function resetJoystick()
-    joystickTouch = nil
-    moveDirection = Vector2.zero
-
-    joystickInner.Position = UDim2.fromScale(0.5, 0.5)
-
-    if humanoid then
-        humanoid:Move(Vector3.zero, true)
-    end
-end
-
-local function updateJoystick(screenPosition)
-    local center = joystickBase.AbsolutePosition
-        + joystickBase.AbsoluteSize / 2
-
-    local delta = screenPosition - center
-
-    if delta.Magnitude > joystickRadius then
-        delta = delta.Unit * joystickRadius
-    end
-
-    joystickInner.Position = UDim2.new(
-        0.5, delta.X,
-        0.5, delta.Y
-    )
-
-    moveDirection = Vector2.new(
-        delta.X / joystickRadius,
-        delta.Y / joystickRadius
-    )
-end
-
-joystickBase.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.Touch then
-        if joystickTouch then
-            return
-        end
-
-        joystickTouch = input
-        updateJoystick(input.Position)
-    end
-end)
-
-UIS.TouchMoved:Connect(function(input)
-    if input == joystickTouch then
-        updateJoystick(input.Position)
-    end
-end)
-
-UIS.TouchEnded:Connect(function(input)
-    if input == joystickTouch then
-        resetJoystick()
-    end
-end)
-
---------------------------------------------------
--- APPLY MOVEMENT
---------------------------------------------------
-
--- Apply movement late each frame so the custom joystick
--- can control the character even if default controls conflict.
-
-pcall(function()
-    RunService:UnbindFromRenderStep("ClemonCustomMovement")
-end)
-
-RunService:BindToRenderStep(
-    "ClemonCustomMovement",
-    Enum.RenderPriority.Last.Value + 1,
-    function()
-        if not humanoid or humanoid.Health <= 0 then
-            return
-        end
-
-        if moveDirection.Magnitude > 0.05 then
-            humanoid:Move(
-                Vector3.new(
-                    moveDirection.X,
-                    0,
-                    moveDirection.Y
-                ),
-                true
-            )
-        else
-            humanoid:Move(Vector3.zero, true)
-        end
-    end
-)
-
---------------------------------------------------
--- CUSTOM JUMP BUTTON
---------------------------------------------------
-
-local jumpButton = Instance.new("TextButton")
-jumpButton.Name = "CustomJump"
-jumpButton.Size = UDim2.fromOffset(76, 76)
-jumpButton.AnchorPoint = Vector2.new(0.5, 0.5)
-jumpButton.Position = UDim2.new(1, -85, 1, -150)
-jumpButton.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
-jumpButton.BackgroundTransparency = 0.35
-jumpButton.BorderSizePixel = 0
-jumpButton.Text = "↑"
-jumpButton.TextColor3 = Color3.new(1, 1, 1)
-jumpButton.TextScaled = true
-jumpButton.Font = Enum.Font.GothamBold
-jumpButton.ZIndex = 25
-jumpButton.Parent = gui
-
-corner(jumpButton)
-stroke(jumpButton, Color3.fromRGB(255, 255, 255), 2, 0.35)
-
-jumpButton.Activated:Connect(function()
-    if humanoid and humanoid.Health > 0 then
-        humanoid.Jump = true
-    end
-end)
 
 --------------------------------------------------
 -- C BUTTON
@@ -408,5 +233,4 @@ cButton.Activated:Connect(function()
     panel.Visible = not panel.Visible
 end)
 
-print("Custom mobile controls loaded!")
-print("Joystick and jump button are ready.")
+print("Mobile menu loaded. Roblox default movement and jump controls were left untouched.")
