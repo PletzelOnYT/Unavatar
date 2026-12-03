@@ -1,7 +1,7 @@
 
 -- TEST.LUA LOADER + MOBILE MENU
 -- Keeps Roblox default mobile movement and jump controls untouched.
--- Floating menu button uses ≡ instead of C.
+-- UV is requested to start ON when the script loads.
 
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
@@ -59,7 +59,7 @@ local function stroke(object, color, thickness, transparency)
 end
 
 --------------------------------------------------
--- MENU BUTTON (REPLACES FLOATING C BUTTON)
+-- MENU BUTTON
 --------------------------------------------------
 
 local menuButton = Instance.new("TextButton")
@@ -94,7 +94,6 @@ local function makeDraggable(object, handle)
     handle.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.Touch
         or input.UserInputType == Enum.UserInputType.MouseButton1 then
-
             dragging = true
             activeInput = input
             dragStart = input.Position
@@ -109,14 +108,12 @@ local function makeDraggable(object, handle)
 
         if input.UserInputType == Enum.UserInputType.MouseMovement
         or input.UserInputType == Enum.UserInputType.Touch then
-
             if activeInput.UserInputType == Enum.UserInputType.Touch
             and input ~= activeInput then
                 return
             end
 
             local delta = input.Position - dragStart
-
             object.Position = UDim2.new(
                 startPosition.X.Scale,
                 startPosition.X.Offset + delta.X,
@@ -183,14 +180,6 @@ close.Activated:Connect(function()
     panel.Visible = false
 end)
 
-local binds = {
-    "C - Toggle UV",
-    "= - Morph Target",
-    "B - Morph Every Player",
-    "[ - Decrease Scale",
-    "] - Increase Scale"
-}
-
 local list = Instance.new("Frame")
 list.Size = UDim2.new(1, -16, 1, -55)
 list.Position = UDim2.fromOffset(8, 50)
@@ -202,6 +191,126 @@ local layout = Instance.new("UIListLayout")
 layout.Padding = UDim.new(0, 7)
 layout.SortOrder = Enum.SortOrder.LayoutOrder
 layout.Parent = list
+
+--------------------------------------------------
+-- UV TOGGLE: REQUEST ON AT STARTUP
+--------------------------------------------------
+
+local uvEnabled = false
+local uvReady = false
+
+local uvButton = Instance.new("TextButton")
+uvButton.Name = "UVToggleButton"
+uvButton.Size = UDim2.new(1, 0, 0, 40)
+uvButton.BackgroundColor3 = Color3.fromRGB(35, 125, 75)
+uvButton.Text = "UV TOGGLE: ON"
+uvButton.TextColor3 = Color3.new(1, 1, 1)
+uvButton.Font = Enum.Font.GothamBold
+uvButton.TextSize = 13
+uvButton.ZIndex = 52
+uvButton.Parent = list
+
+Instance.new("UICorner", uvButton).CornerRadius = UDim.new(0, 8)
+
+local function getSharedValue(name)
+    local env = _G
+
+    if type(getgenv) == "function" then
+        local ok, result = pcall(getgenv)
+        if ok and type(result) == "table" then
+            env = result
+        end
+    end
+
+    return env[name]
+end
+
+local function applyUV(enabled)
+    local playerData = getSharedValue("PlayerData")
+    local functions = getSharedValue("Function")
+
+    if type(playerData) ~= "table"
+    or type(playerData[player.Name]) ~= "table" then
+        return false, "PlayerData is not exposed by TEST.lua"
+    end
+
+    if type(functions) ~= "table"
+    or type(functions.CharacterExecute) ~= "function" then
+        return false, "Function.CharacterExecute is not exposed by TEST.lua"
+    end
+
+    local character = player.Character or player.CharacterAdded:Wait()
+
+    playerData[player.Name].UVToggle = enabled
+    functions.CharacterExecute(character, player.Name)
+
+    return true
+end
+
+local function refreshUVButton()
+    if not uvReady then
+        uvButton.Text = "UV: ENABLING..."
+        uvButton.BackgroundColor3 = Color3.fromRGB(115, 90, 35)
+    elseif uvEnabled then
+        uvButton.Text = "UV: ON"
+        uvButton.BackgroundColor3 = Color3.fromRGB(35, 125, 75)
+    else
+        uvButton.Text = "UV: OFF"
+        uvButton.BackgroundColor3 = Color3.fromRGB(125, 55, 55)
+    end
+end
+
+uvButton.Activated:Connect(function()
+    local nextState = not uvEnabled
+    local ok, message = applyUV(nextState)
+
+    if ok then
+        uvEnabled = nextState
+        uvReady = true
+        refreshUVButton()
+    else
+        warn("Could not change UV:", message)
+    end
+end)
+
+refreshUVButton()
+
+task.spawn(function()
+    -- Wait briefly for TEST.lua to finish initializing its shared data.
+    for attempt = 1, 40 do
+        local ok, message = applyUV(true)
+
+        if ok then
+            uvEnabled = true
+            uvReady = true
+            refreshUVButton()
+            print("UV was enabled automatically.")
+            return
+        end
+
+        if attempt == 40 then
+            uvReady = false
+            uvButton.Text = "UV: UNAVAILABLE"
+            uvButton.BackgroundColor3 = Color3.fromRGB(100, 55, 55)
+
+            warn("Could not enable UV automatically:", message)
+            warn("TEST.lua may keep PlayerData/Function local; in that case the UV default must be changed inside TEST.lua itself.")
+        end
+
+        task.wait(0.25)
+    end
+end)
+
+--------------------------------------------------
+-- OTHER MENU ENTRIES
+--------------------------------------------------
+
+local binds = {
+    "= - Morph Target",
+    "B - Morph Every Player",
+    "[ - Decrease Scale",
+    "] - Increase Scale"
+}
 
 for index, bindName in ipairs(binds) do
     local button = Instance.new("TextButton")
@@ -218,10 +327,7 @@ for index, bindName in ipairs(binds) do
     Instance.new("UICorner", button).CornerRadius = UDim.new(0, 8)
 
     button.Activated:Connect(function()
-        warn(
-            "This shortcut needs its original TEST.lua function connected:",
-            bindName
-        )
+        warn("This shortcut still needs its original TEST.lua function connected:", bindName)
     end)
 end
 
