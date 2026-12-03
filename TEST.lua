@@ -276,9 +276,9 @@ function run(Player)
 						}
 					},
 				},
-				NONONOs = {
+				Vaginas = {
 					Closed = {
-						["[A] NONONO"] = {
+						["[A] Vagina"] = {
 							["Instance"] = "Part",
 							["Color"] = 0.9973507482925269,
 							["Parent"] = {
@@ -286,7 +286,7 @@ function run(Player)
 							},
 							["Function"] = {},
 							["Transparency"] = 0,
-							["Name"] = "[A] NONONO",
+							["Name"] = "[A] Vagina",
 							["Mesh"] = {
 								["Scale"] = {
 									["y"] = 1.0099999904632568,
@@ -332,7 +332,7 @@ function run(Player)
 								["z"] = 0.452888548374176
 							}
 						},
-						["[Skin] NONONO R"] = {
+						["[Skin] Majora R"] = {
 							["Instance"] = "Part",
 							["Color"] = "Base",
 							["Parent"] = {
@@ -340,7 +340,7 @@ function run(Player)
 							},
 							["Function"] = {},
 							["Transparency"] = 0,
-							["Name"] = "[Skin] NONONO R",
+							["Name"] = "[Skin] Majora R",
 							["Mesh"] = {
 								["Scale"] = {
 									["y"] = 1,
@@ -386,7 +386,7 @@ function run(Player)
 								["z"] = 0.5753535628318787
 							}
 						},
-						["[Skin] NONONO A.1"] = {
+						["[Skin] Majora A.1"] = {
 							["Instance"] = "Part",
 							["Color"] = 0.9973507482925269,
 							["Parent"] = {
@@ -394,7 +394,7 @@ function run(Player)
 							},
 							["Function"] = {},
 							["Transparency"] = 0,
-							["Name"] = "[Skin] NONONO A.1",
+							["Name"] = "[Skin] Majora A.1",
 							["Mesh"] = {
 								["Scale"] = {
 									["y"] = 1,
@@ -440,7 +440,7 @@ function run(Player)
 								["z"] = 0.24876534938812256
 							}
 						},
-						["[B] NONONO.1"] = {
+						["[B] Vulva.1"] = {
 							["Instance"] = "Part",
 							["Color"] = 0.9973507482925269,
 							["Parent"] = {
@@ -448,7 +448,7 @@ function run(Player)
 							},
 							["Function"] = {},
 							["Transparency"] = 0,
-							["Name"] = "[B] NONONO.1",
+							["Name"] = "[B] Vulva.1",
 							["Mesh"] = {
 								["Scale"] = {
 									["y"] = 1,
@@ -494,7 +494,7 @@ function run(Player)
 								["z"] = 0.452888548374176
 							}
 						},
-						["[B] NONONO"] = {
+						["[B] Clitoris"] = {
 							["Instance"] = "Part",
 							["Color"] = 0.9973507482925269,
 							["Parent"] = {
@@ -502,7 +502,7 @@ function run(Player)
 							},
 							["Function"] = {},
 							["Transparency"] = 0,
-							["Name"] = "[B] NONONO",
+							["Name"] = "[B] Clitoris",
 							["Mesh"] = {
 								["Scale"] = {
 									["y"] = 0.10383700579404831,
@@ -548,7 +548,7 @@ function run(Player)
 								["z"] = 0.4109854996204376
 							}
 						},
-						["[B] NONONO.1"] = {
+						["[B] Clitoris.1"] = {
 							["Instance"] = "Part",
 							["Color"] = 0.9973507482925269,
 							["Parent"] = {
@@ -556,7 +556,7 @@ function run(Player)
 							},
 							["Function"] = {},
 							["Transparency"] = 0,
-							["Name"] = "[B] NONONO.1",
+							["Name"] = "[B] Clitoris.1",
 							["Mesh"] = {
 								["Scale"] = {
 									["y"] = 0.1970651000738144,
@@ -602,7 +602,7 @@ function run(Player)
 								["z"] = 0.4109854996204376
 							}
 						},
-						["[Skin] NONONO L"] = {
+						["[Skin] Majora L"] = {
 							["Instance"] = "Part",
 							["Color"] = "Base",
 							["Parent"] = {
@@ -610,7 +610,7 @@ function run(Player)
 							},
 							["Function"] = {},
 							["Transparency"] = 0,
-							["Name"] = "[Skin] NONONO L",
+							["Name"] = "[Skin] Majora L",
 							["Mesh"] = {
 								["Scale"] = {
 									["y"] = 1,
@@ -656,7 +656,7 @@ function run(Player)
 								["z"] = 0.5753535628318787
 							}
 						},
-						["[B] NONONO"] = {
+						["[B] Vulva"] = {
 							["Instance"] = "Part",
 							["Color"] = 0.9973507482925269,
 							["Parent"] = {
@@ -664,7 +664,7 @@ function run(Player)
 							},
 							["Function"] = {},
 							["Transparency"] = 0,
-							["Name"] = "[B] NONONO",
+							["Name"] = "[B] Vulva",
 							["Mesh"] = {
 								["Scale"] = {
 									["y"] = 0.8546401262283325,
@@ -710,7 +710,7 @@ function run(Player)
 								["z"] = 0.4109854996204376
 							}
 						},
-						["[Skin] NONONO A"] = {
+						["[Skin] Majora A"] = {
 							["Instance"] = "Part",
 							["Color"] = "Base",
 							["Parent"] = {
@@ -718,7 +718,7 @@ function run(Player)
 							},
 							["Function"] = {},
 							["Transparency"] = 0,
-							["Name"] = "[Skin] NONONO A",
+							["Name"] = "[Skin] Majora A",
 							["Mesh"] = {
 								["Scale"] = {
 									["y"] = 1,
@@ -766,13 +766,13 @@ function run(Player)
 						}
 					} 
 				},
-				NONONOBs = {
-					["NONONOBsRoot"] = {
+				Breasts = {
+					["BreastsRoot"] = {
 						["Instance"] = "Part",
 						["Color"] = "Base",
-						["Function"] = {"NONONOUVPhysics"},
+						["Function"] = {"BreastUVPhysics"},
 						["Transparency"] = 1,
-						["Name"] = "NONONOBsRoot",
+						["Name"] = "BreastsRoot",
 						["Parent"] = {
 							[1] = "Torso"
 						},
@@ -811,19 +811,19 @@ function run(Player)
 							["z"] = 0.09399651736021042
 						},
 					},
-					["NONONOBTexture"] = {
+					["BreastTexture"] = {
 						["Instance"] = "Mesh",
 						["MeshId"] = "rbxassetid://7606070501",
 						["Color"] = "Base",
 						["Function"] = {},
 						["Transparency"] = 1,
-						["Name"] = "NONONOBTexture",
+						["Name"] = "BreastTexture",
 						["Parent"] = {
 							[1] = "Torso",
-							[2] = "NONONOBsRoot"
+							[2] = "BreastsRoot"
 						},
 						["Joint"] = {
-							["Part0"] = "NONONOBsRoot",
+							["Part0"] = "BreastsRoot",
 							["CFrame"] = {
 								["Rotation"] = {
 									["y"] = -90.0000639761807,
@@ -857,20 +857,20 @@ function run(Player)
 							["z"] = 1.6919373273849487
 						}
 					},
-					["NONONOBPantsUV"] = {
+					["BreastPantsUV"] = {
 						["Instance"] = "Mesh",
 						["MeshId"] = "rbxassetid://7606070501",
 						["Color"] = "Base",
 						["Function"] = {},
 						["Transparency"] = 1,
-						["Name"] = "NONONOBPantsUV",
+						["Name"] = "BreastPantsUV",
 						["Parent"] = {
 							[1] = "Torso",
-							[2] = "NONONOBsRoot",
-							[3] = "NONONOBTexture"
+							[2] = "BreastsRoot",
+							[3] = "BreastTexture"
 						},
 						["Joint"] = {
-							["Part0"] = "NONONOBTexture",
+							["Part0"] = "BreastTexture",
 							["CFrame"] = {
 								["Rotation"] = {
 									["y"] = 0,
@@ -904,17 +904,17 @@ function run(Player)
 							["z"] = 1.6919373273849487
 						}
 					},
-					["Right NONONOBs"] = {
+					["Right Breasts"] = {
 						["Instance"] = "Part",
 						["Color"] = "Base",
 						["Parent"] = {
 							[1] = "Torso",
-							[2] = "NONONOBsRoot",
-							[3] = "NONONOBTexture"
+							[2] = "BreastsRoot",
+							[3] = "BreastTexture"
 						},
-						["Function"] = {"NONONODecalCreate","NONONOBPhysics"},
+						["Function"] = {"AreolaDecalCreate","BreastPhysics"},
 						["Transparency"] = 0,
-						["Name"] = "Right NONONOBs",
+						["Name"] = "Right Breasts",
 						["Mesh"] = {
 							["Scale"] = {
 								["y"] = 1,
@@ -926,7 +926,7 @@ function run(Player)
 							["TextureId"] = ""
 						},
 						["Joint"] = {
-							["Part0"] = "NONONOBTexture",
+							["Part0"] = "BreastTexture",
 							["CFrame"] = {
 								["Rotation"] = {
 									["y"] = -90.00100654228616,
@@ -961,17 +961,17 @@ function run(Player)
 						},
 						["AdjustScale"] = {"Size"},
 					},
-					["Left NONONOBs"] = {
+					["Left Breasts"] = {
 						["Instance"] = "Part",
 						["Color"] = "Base",
 						["Parent"] = {
 							[1] = "Torso",
-							[2] = "NONONOBsRoot",
-							[3] = "NONONOBTexture"
+							[2] = "BreastsRoot",
+							[3] = "BreastTexture"
 						},
-						["Function"] = {"NONONODecalCreate","NONONOBPhysics"},
+						["Function"] = {"AreolaDecalCreate","BreastPhysics"},
 						["Transparency"] = 0,
-						["Name"] = "Left NONONOBs",
+						["Name"] = "Left Breasts",
 						["Mesh"] = {
 							["Scale"] = {
 								["y"] = 1,
@@ -983,7 +983,7 @@ function run(Player)
 							["TextureId"] = ""
 						},
 						["Joint"] = {
-							["Part0"] = "NONONOBTexture",
+							["Part0"] = "BreastTexture",
 							["CFrame"] = {
 								["Rotation"] = {
 									["y"] = -90.00084944793525,
@@ -1018,21 +1018,21 @@ function run(Player)
 						},
 						["AdjustScale"] = {"Size"},
 					},
-					["NONONOL"] = {
+					["NippleL"] = {
 						["Instance"] = "Mesh",
 						["MeshId"] = "rbxassetid://5270413936",
 						["Color"] = 0.9973507482925269,
 						["Function"] = {},
 						["Transparency"] = 0,
-						["Name"] = "NONONOL",
+						["Name"] = "NippleL",
 						["Parent"] = {
 							[1] = "Torso",
-							[2] = "NONONOBsRoot",
-							[3] = "NONONOBTexture",
-							[4] = "Left NONONOBs"
+							[2] = "BreastsRoot",
+							[3] = "BreastTexture",
+							[4] = "Left Breasts"
 						},
 						["Joint"] = {
-							["Part0"] = "Left NONONOBs",
+							["Part0"] = "Left Breasts",
 							["CFrame"] = {
 								["Rotation"] = {
 									["y"] = -90.00002982523485,
@@ -1067,21 +1067,21 @@ function run(Player)
 						},
 						["AdjustScale"] = {"Size","CFrame"},
 					},
-					["NONONOR"] = {
+					["NippleR"] = {
 						["Instance"] = "Mesh",
 						["MeshId"] = "rbxassetid://5270413632",
 						["Color"] = 0.9973507482925269,
 						["Function"] = {},
 						["Transparency"] = 0,
-						["Name"] = "NONONOR",
+						["Name"] = "NippleR",
 						["Parent"] = {
 							[1] = "Torso",
-							[2] = "NONONOBsRoot",
-							[3] = "NONONOBTexture",
-							[4] = "Right NONONOBs",
+							[2] = "BreastsRoot",
+							[3] = "BreastTexture",
+							[4] = "Right Breasts",
 						},
 						["Joint"] = {
-							["Part0"] = "Right NONONOBs",
+							["Part0"] = "Right Breasts",
 							["CFrame"] = {
 								["Rotation"] = {
 									["y"] = -90.00003665542401,
@@ -1117,14 +1117,14 @@ function run(Player)
 						["AdjustScale"] = {"Size","CFrame"},
 					},
 				},
-				NONONOPs = {
-					["Right NONONOP"] = {
+				Butts = {
+					["Right Butt"] = {
 						["Instance"] = "Mesh",
 						["MeshId"] = "rbxassetid://6349489786",
 						["Color"] = "Base",
-						["Function"] = {"NONONOPPhysics"},
+						["Function"] = {"ButtPhysics"},
 						["Transparency"] = 0,
-						["Name"] = "Right NONONOP",
+						["Name"] = "Right Butt",
 						["Parent"] = {
 							[1] = "Torso"
 						},
@@ -1164,19 +1164,19 @@ function run(Player)
 						},
 						["AdjustScale"] = {"Size","CFrame","CFrame1"},
 					},
-					["Right NONONOP UV"] = {
+					["Right Butt UV"] = {
 						["Instance"] = "Mesh",
 						["MeshId"] = "rbxassetid://9067214532",
 						["Color"] = "Base",
 						["Function"] = {},
 						["Transparency"] = 1,
-						["Name"] = "Right NONONOP UV",
+						["Name"] = "Right Butt UV",
 						["Parent"] = {
 							[1] = "Torso",
-							[2] = "Right NONONOP"
+							[2] = "Right Butt"
 						},
 						["Joint"] = {
-							["Part0"] = "Right NONONOP",
+							["Part0"] = "Right Butt",
 							["CFrame"] = {
 								["Rotation"] = {
 									["y"] = -176.89399014427138,
@@ -1210,20 +1210,20 @@ function run(Player)
 							["z"] = 1.063234567642212
 						}
 					},
-					["Right NONONOP Skin"] = {
+					["Right Butt Skin"] = {
 						["Instance"] = "Mesh",
 						["MeshId"] = "rbxassetid://17106927899",
 						["Color"] = "Base",
 						["Function"] = {},
 						["Transparency"] = 1,
-						["Name"] = "Right NONONOP Skin",
+						["Name"] = "Right Butt Skin",
 						["Parent"] = {
 							[1] = "Torso",
-							[2] = "Right NONONOP",
-							[3] = "Right NONONOP UV"
+							[2] = "Right Butt",
+							[3] = "Right Butt UV"
 						},
 						["Joint"] = {
-							["Part0"] = "Right NONONOP UV",
+							["Part0"] = "Right Butt UV",
 							["CFrame"] = {
 								["Rotation"] = {
 									["y"] = -0.00010159872518758831,
@@ -1257,19 +1257,19 @@ function run(Player)
 							["z"] = 1.0578453540802002
 						}
 					},
-					["Left NONONOP UV"] = {
+					["Left Butt UV"] = {
 						["Instance"] = "Mesh",
 						["MeshId"] = "rbxassetid://9067214532",
 						["Color"] = "Base",
 						["Function"] = {},
 						["Transparency"] = 1,
-						["Name"] = "Left NONONOP UV",
+						["Name"] = "Left Butt UV",
 						["Parent"] = {
 							[1] = "Torso",
-							[2] = "Left NONONOP"
+							[2] = "Left Butt"
 						},
 						["Joint"] = {
-							["Part0"] = "Left NONONOP",
+							["Part0"] = "Left Butt",
 							["CFrame"] = {
 								["Rotation"] = {
 									["y"] = 176.89419504994646,
@@ -1303,20 +1303,20 @@ function run(Player)
 							["z"] = 1.062999963760376
 						}
 					},
-					["Left NONONOP Skin"] = {
+					["Left Butt Skin"] = {
 						["Instance"] = "Mesh",
 						["MeshId"] = "rbxassetid://17106927899",
 						["Color"] = "Base",
 						["Function"] = {},
 						["Transparency"] = 1,
-						["Name"] = "Left NONONOP Skin",
+						["Name"] = "Left Butt Skin",
 						["Parent"] = {
 							[1] = "Torso",
-							[2] = "Left NONONOP",
-							[3] = "Left NONONOP UV"
+							[2] = "Left Butt",
+							[3] = "Left Butt UV"
 						},
 						["Joint"] = {
-							["Part0"] = "Left NONONOP UV",
+							["Part0"] = "Left Butt UV",
 							["CFrame"] = {
 								["Rotation"] = {
 									["y"] = 0.0002586932845387132,
@@ -1350,13 +1350,13 @@ function run(Player)
 							["z"] = 1.0578819513320923
 						}
 					},
-					["Left NONONOP"] = {
+					["Left Butt"] = {
 						["Instance"] = "Mesh",
 						["MeshId"] = "rbxassetid://6349489786",
 						["Color"] = "Base",
-						["Function"] = {"NONONOPPhysics"},
+						["Function"] = {"ButtPhysics"},
 						["Transparency"] = 0,
-						["Name"] = "Left NONONOP",
+						["Name"] = "Left Butt",
 						["Parent"] = {
 							[1] = "Torso"
 						},
@@ -1544,17 +1544,17 @@ function run(Player)
 			},
 			ClemonMale =   {
 				Limbs = {},
-				NONONOBs = {},
-				NONONOPs = {				["Right NONONOP"] = {
+				Breasts = {},
+				Butts = {				["Right Butt"] = {
 					["Instance"] = "Mesh",
 					["MeshId"] = "rbxassetid://6349489786",
 					["Color"] = "Base",
 					["Parent"] = {
 						[1] = "Torso"
 					},
-					["Function"] = {"NONONOPPhysics"},
+					["Function"] = {"ButtPhysics"},
 					["Transparency"] = 0,
-					["Name"] = "Right NONONOP",
+					["Name"] = "Right Butt",
 					["Extra"] = {},
 					["Joint"] = {
 						["Part0"] = "Torso",
@@ -1590,16 +1590,16 @@ function run(Player)
 						["x"] = 1.2064599990844727,
 						["z"] = 1.0168464183807373
 					}
-				},	["Left NONONOP"] = {
+				},	["Left Butt"] = {
 						["Instance"] = "Mesh",
 						["MeshId"] = "rbxassetid://6349489786",
 						["Color"] = "Base",
 						["Parent"] = {
 							[1] = "Torso"
 						},
-						["Function"] = {"NONONOPPhysics"},
+						["Function"] = {"ButtPhysics"},
 						["Transparency"] = 0,
-						["Name"] = "Left NONONOP",
+						["Name"] = "Left Butt",
 						["Extra"] = {},
 						["Joint"] = {
 							["Part0"] = "Torso",
@@ -1636,18 +1636,18 @@ function run(Player)
 							["z"] = 1.0168464183807373
 						}
 					},},
-				Main = {				["NONONO"] = {
+				Main = {				["Penis"] = {
 					["Instance"] = "Mesh",
 					["MeshId"] = "rbxassetid://17248394821",
 					["Color"] = "Base",
 					["Parent"] = {
 						[1] = "Torso",
-						[2] = "NONONO2"
+						[2] = "SCBalls"
 					},
-					["Function"] = {"NONONOBPhysics",["createSurfaceAppearance"] = {{["ColorMap"] = "rbxassetid://17250389398", ["Color"] = "Dark"}}
+					["Function"] = {"BreastPhysics",["createSurfaceAppearance"] = {{["ColorMap"] = "rbxassetid://17250389398", ["Color"] = "Dark"}}
 					},
 					["Transparency"] = 0,
-					["Name"] = "NONONO",
+					["Name"] = "Penis",
 					["Extra"] = {
 						["Decal"] = {
 							["Transparency"] = 0,
@@ -1658,7 +1658,7 @@ function run(Player)
 						}
 					},
 					["Joint"] = {
-						["Part0"] = "NONONO2",
+						["Part0"] = "SCBalls",
 						["CFrame"] = {
 							["Rotation"] = {
 								["y"] = 4.0711274635819765e-13,
@@ -1693,7 +1693,7 @@ function run(Player)
 					},
 					["UV"] = false
 				},
-					["NONONO2"] = {
+					["SCBalls"] = {
 						["Instance"] = "Mesh",
 						["MeshId"] = "rbxassetid://17248394631",
 						["Color"] = "Base",
@@ -1702,7 +1702,7 @@ function run(Player)
 						},
 						["Function"] = {},
 						["Transparency"] = 0,
-						["Name"] = "NONONO2",
+						["Name"] = "SCBalls",
 						["Extra"] = {},
 						["Joint"] = {
 							["Part0"] = "Torso",
@@ -1779,7 +1779,7 @@ function run(Player)
 							["z"] = 0.8962461948394775
 						}
 					},
-					["Right NONONOP Skin"] = {
+					["Right Butt Skin"] = {
 						["Instance"] = "Mesh",
 						["MeshId"] = "rbxassetid://17106927899",
 						["Color"] = "Base",
@@ -1789,7 +1789,7 @@ function run(Player)
 						},
 						["Function"] = {},
 						["Transparency"] = 1,
-						["Name"] = "Right NONONOP Skin",
+						["Name"] = "Right Butt Skin",
 						["Extra"] = {},
 						["Joint"] = {
 							["Part0"] = "PantsUVRight",
@@ -1832,7 +1832,7 @@ function run(Player)
 						["Color"] = "Base",
 						["Parent"] = {
 							[1] = "Torso",
-							[2] = "JointNONONO",
+							[2] = "JointGroin",
 							[3] = "JointBase"
 						},
 						["Function"] = {},
@@ -1881,7 +1881,7 @@ function run(Player)
 						["Color"] = "Base",
 						["Parent"] = {
 							[1] = "Torso",
-							[2] = "JointNONONO",
+							[2] = "JointGroin",
 							[3] = "JointBase",
 							[4] = "Core"
 						},
@@ -1929,7 +1929,7 @@ function run(Player)
 						["Color"] = "Base",
 						["Parent"] = {
 							[1] = "Torso",
-							[2] = "JointNONONO",
+							[2] = "JointGroin",
 							[3] = "JointBase"
 						},
 						["Function"] = {},
@@ -1995,7 +1995,7 @@ function run(Player)
 						["Color"] = "Base",
 						["Parent"] = {
 							[1] = "Torso",
-							[2] = "JointNONONO"
+							[2] = "JointGroin"
 						},
 						["Function"] = {},
 						["Transparency"] = 1,
@@ -2046,7 +2046,7 @@ function run(Player)
 							["z"] = 0.3225541114807129
 						}
 					},
-					["Left NONONOP Skin"] = {
+					["Left Butt Skin"] = {
 						["Instance"] = "Mesh",
 						["MeshId"] = "rbxassetid://17106927899",
 						["Color"] = "Base",
@@ -2056,7 +2056,7 @@ function run(Player)
 						},
 						["Function"] = {},
 						["Transparency"] = 1,
-						["Name"] = "Left NONONOP Skin",
+						["Name"] = "Left Butt Skin",
 						["Extra"] = {},
 						["Joint"] = {
 							["Part0"] = "PantsUVLeft",
@@ -2094,7 +2094,7 @@ function run(Player)
 						}
 					},
 
-					["JointNONONO"] = {
+					["JointGroin"] = {
 						["Instance"] = "Part",
 						["Color"] = "Base",
 						["Parent"] = {
@@ -2102,7 +2102,7 @@ function run(Player)
 						},
 						["Function"] = {},
 						["Transparency"] = 1,
-						["Name"] = "JointNONONO",
+						["Name"] = "JointGroin",
 						["Extra"] = {},
 						["Joint"] = {
 							["Part0"] = "Torso",
@@ -2143,20 +2143,20 @@ function run(Player)
 		
 			},
 			RoClothes1 =  {
-				NONONOBs = {
-					["NONONO.1"] = {
+				Breasts = {
+					["Nipple.1"] = {
 						["Instance"] = "Mesh",
 						["MeshId"] = "rbxasset://17645756055.mesh",
 						["Color"] = 0.9956726629181989,
 						["Function"] = {},
 						["Transparency"] = 0,
-						["Name"] = "NONONO.1",
+						["Name"] = "Nipple.1",
 						["Parent"] = {
 							[1] = "Torso",
-							[2] = "Right NONONOB"
+							[2] = "Right Breast"
 						},
 						["Joint"] = {
-							["Part0"] = "Right NONONOB",
+							["Part0"] = "Right Breast",
 							["CFrame"] = {
 								["Rotation"] = {
 									["y"] = -0.995776694190744,
@@ -2191,19 +2191,19 @@ function run(Player)
 						},
 						["AdjustScale"] = {"Size","CFrame"},
 					},
-					["NONONO"] = {
+					["Nipple"] = {
 						["Instance"] = "Mesh",
 						["MeshId"] = "rbxasset://17645756055.mesh",
 						["Color"] = 0.9956726629181989,
 						["Function"] = {},
 						["Transparency"] = 0,
-						["Name"] = "NONONO",
+						["Name"] = "Nipple",
 						["Parent"] = {
 							[1] = "Torso",
-							[2] = "Left NONONOB"
+							[2] = "Left Breast"
 						},
 						["Joint"] = {
-							["Part0"] = "Left NONONOB",
+							["Part0"] = "Left Breast",
 							["CFrame"] = {
 								["Rotation"] = {
 									["y"] = -0.9319453747458013,
@@ -2238,13 +2238,13 @@ function run(Player)
 						},
 						["AdjustScale"] = {"Size","CFrame"},
 					},
-					["Left NONONOB"] = {
+					["Left Breast"] = {
 						["Instance"] = "Mesh",
 						["MeshId"] = "rbxasset://17645666081.mesh",
 						["Color"] = "Base",
-						["Function"] = {"NONONODecalCreate","NONONOBPhysics"},
+						["Function"] = {"AreolaDecalCreate","BreastPhysics"},
 						["Transparency"] = 0,
-						["Name"] = "Left NONONOB",
+						["Name"] = "Left Breast",
 						["Parent"] = {
 							[1] = "Torso"
 						},
@@ -2290,14 +2290,14 @@ function run(Player)
 							},
 						},
 						["Extra"] = {
-							["NONONO Decal 1"] = {
+							["Areola Decal 1"] = {
 								["Transparency"] = 0,
 								["Color3"] = "255,167.00000524520874,169.00000512599945",
 								["ZIndex"] = 1,
 								["Face"] = Enum.NormalId.Left,
 								["Texture"] = "rbxasset://6667257628.png"
 							},
-							["NONONO Decal 2"] = {
+							["Areola Decal 2"] = {
 								["Transparency"] = 0,
 								["Color3"] = "255,167.00000524520874,169.00000512599945",
 								["ZIndex"] = 1,
@@ -2308,13 +2308,13 @@ function run(Player)
 					},
 
 
-					["Right NONONOB"] = {
+					["Right Breast"] = {
 						["Instance"] = "Mesh",
 						["MeshId"] = "rbxasset://17645666081.mesh",
 						["Color"] = "Base",
-						["Function"] = {'NONONODecalCreate',"NONONOBPhysics"},
+						["Function"] = {'AreolaDecalCreate',"BreastPhysics"},
 						["Transparency"] = 0,
-						["Name"] = "Right NONONOB",
+						["Name"] = "Right Breast",
 						["Parent"] = {
 							[1] = "Torso"
 						},
@@ -2360,14 +2360,14 @@ function run(Player)
 							},
 						},
 						["Extra"] = {
-							["NONONO Decal 1"] = {
+							["Areola Decal 1"] = {
 								["Transparency"] = 0,
 								["Color3"] = "255,167.00000524520874,169.00000512599945",
 								["ZIndex"] = 1,
 								["Face"] = Enum.NormalId.Left,
 								["Texture"] = "rbxasset://6667257628.png"
 							},
-							["NONONO Decal 2"] = {
+							["Areola Decal 2"] = {
 								["Transparency"] = 0,
 								["Color3"] = "255,167.00000524520874,169.00000512599945",
 								["ZIndex"] = 1,
@@ -2377,14 +2377,14 @@ function run(Player)
 						},
 					},	
 				},
-				NONONOPs = {
-					["Right NONONOP"] = {
+				Butts = {
+					["Right Butt"] = {
 						["Instance"] = "Mesh",
 						["MeshId"] = "rbxasset://13181475663.mesh",
 						["Color"] = "Base",
-						["Function"] = {"NONONOPPhysics"},
+						["Function"] = {"ButtPhysics"},
 						["Transparency"] = 0,
-						["Name"] = "Right NONONOP",
+						["Name"] = "Right Butt",
 						["Parent"] = {
 							[1] = "Torso"
 						},
@@ -2423,13 +2423,13 @@ function run(Player)
 							["z"] = 1.2630000114440918
 						}
 					},
-					["Left NONONOP"] = {
+					["Left Butt"] = {
 						["Instance"] = "Mesh",
 						["MeshId"] = "rbxasset://13181475662.mesh",
 						["Color"] = "Base",
-						["Function"] = {"NONONOPPhysics"},
+						["Function"] = {"ButtPhysics"},
 						["Transparency"] = 0,
-						["Name"] = "Left NONONOP",
+						["Name"] = "Left Butt",
 						["Parent"] = {
 							[1] = "Torso"
 						},
@@ -2713,15 +2713,15 @@ function run(Player)
 
 			CurrentClothes = {},
 			PartList = Function.PartListDefault(),
-			NONONOBScale = 1,
-			NONONOPScale = 1,
+			BreastsScale = 1,
+			ButtsScale = 1,
 			BodyPartPhysics = true,
 			CurrentPartList = {
 				Organ = {},
 				Clothes = {},
 				Accessory = {},
 				BodyPartPhysics = {},
-				NONONODecal = {},		
+				AreolaDecal = {},		
 				RealtimeUpdateList = {
       				["Mesh"] = {},
 					["Accessory"] = {}
@@ -2900,13 +2900,13 @@ function run(Player)
 	end
 
 
-	function Function.NONONODecalCreate(ObjectInstance, Character, Extra, Data)
+	function Function.AreolaDecalCreate(ObjectInstance, Character, Extra, Data)
 		local Decal = Instance.new("Decal", ObjectInstance)
 		Decal.Color3 = Color3.fromRGB(110, 110, 111)
 		Decal.Texture = "http://www.roblox.com/asset/?id=9065282081"
 		Decal.Face = "Right"
-		Decal.Name = "NONONO Decal"
-		PlayerData[Data].CurrentPartList.NONONODecal[Decal] = ObjectInstance
+		Decal.Name = "Areola Decal"
+		PlayerData[Data].CurrentPartList.AreolaDecal[Decal] = ObjectInstance
 
 
 
@@ -2936,10 +2936,10 @@ function run(Player)
 		local objectName = ObjectInstance.Name:lower()
 		if objectName:find("uv") or objectName:find("texture") then
 
-			if objectName:find("shirt") or objectName:find("NONONO") or objectName:find("NONONO") or objectName:find("torso") or objectName:find("arm") then
+			if objectName:find("shirt") or objectName:find("boob") or objectName:find("breast") or objectName:find("torso") or objectName:find("arm") then
 				ObjectInstance.TextureID = Extra.Shirt.ShirtTemplate
 			end
-			if objectName:find("pant") or objectName:find("NONONO") or objectName:find("NONONO") or objectName:find("leg") then
+			if objectName:find("pant") or objectName:find("butt") or objectName:find("ass") or objectName:find("leg") then
 				ObjectInstance.TextureID = Extra.Pants.PantsTemplate
 			end
 			ObjectInstance.Transparency = 0.02
@@ -3005,7 +3005,7 @@ function run(Player)
 		end
 	end
 
-	function Function.NONONOBPhysics(ObjectInstance, Character, Extra, Data)
+	function Function.BreastPhysics(ObjectInstance, Character, Extra, Data)
 		if PlayerData[Data].BodyPartPhysics and not PlayerData[Data].UVToggle then
 			local Torso = Character:FindFirstChild("Torso")
 
@@ -3054,7 +3054,7 @@ function run(Player)
 		end
 	end
 
-	function Function.NONONOUVPhysics(ObjectInstance, Character, Extra, Data)
+	function Function.BreastUVPhysics(ObjectInstance, Character, Extra, Data)
 		if PlayerData[Data].BodyPartPhysics and PlayerData[Data].UVToggle then
 			local Torso = Character:FindFirstChild("Torso")
 
@@ -3105,7 +3105,7 @@ function run(Player)
 	end
 
 
-	function Function.NONONOPPhysics(ObjectInstance, Character, Extra, Data)
+	function Function.ButtPhysics(ObjectInstance, Character, Extra, Data)
 		if PlayerData[Data].BodyPartPhysics then
 			local Torso = Character:FindFirstChild("Torso")
 
@@ -3368,8 +3368,8 @@ function run(Player)
 				end
 
 				if Extra.UVToggle then
-					if NAME:lower():find("NONONO") 
-						or NAME:lower():find("NONONO")  then
+					if NAME:lower():find("nipple") 
+						or NAME:lower():find("butt")  then
 						ObjectInstance.Transparency = 1
 					end
 					if NAME:lower():find("skin") then
@@ -3378,7 +3378,7 @@ function run(Player)
 					if PartConfig["UV"] ~= nil and PartConfig["UV"] == false then
 						ObjectInstance.Transparency = 1
 					end
-					for i,v in pairs(PlayerData[Data].CurrentPartList.NONONODecal) do
+					for i,v in pairs(PlayerData[Data].CurrentPartList.AreolaDecal) do
 						if v:FindFirstChildOfClass("Decal") then
 							v:FindFirstChildOfClass("Decal"):Destroy()
 						end
@@ -3629,7 +3629,7 @@ function run(Player)
 				end)
 
 				pcall(function()
-					for name, object in pairs(SelectedMorph.NONONOs) do
+					for name, object in pairs(SelectedMorph.Vaginas) do
 						local VModel = createContainer("Closed")
 						VModel.Color = Character.Torso.Color
 						local Weld = createWeld(VModel)
@@ -3644,14 +3644,14 @@ function run(Player)
 				end)
 
 				pcall(function()
-					for name, object in pairs(SelectedMorph.NONONOBs) do
-						object["Scale"] = "NONONOBScale"
+					for name, object in pairs(SelectedMorph.Breasts) do
+						object["Scale"] = "BreastsScale"
 						Function.Weld(object, Character,Extra, Data)
 					end
 				end)
 				pcall(function()
-					for name, object in pairs(SelectedMorph.NONONOPs) do
-						object["Scale"] = "NONONOPScale"
+					for name, object in pairs(SelectedMorph.Butts) do
+						object["Scale"] = "ButtsScale"
 						Function.Weld(object, Character,Extra, Data)
 					end
 				end)
@@ -3821,6 +3821,288 @@ function run(Player)
 
 
 	local currentMorph = 1
+											
+--------------------------------------------------
+-- KEYBOARD + MOBILE CONTROLS
+-- Uses original functions directly.
+-- Does NOT create or modify Roblox movement controls.
+--------------------------------------------------
+
+local currentMorph = 1
+local UIS = game:GetService("UserInputService")
+local Camera = workspace.CurrentCamera
+
+local function toggleUV()
+    PlayerData[Player.Name].UVToggle =
+        not PlayerData[Player.Name].UVToggle
+
+    Function.CharacterExecute(Player.Character, Player.Name)
+    warn("Toggled UV")
+end
+
+local function increaseScale()
+    PlayerData[Player.Name].NONONOBScale += 0.1
+    PlayerData[Player.Name].NONONOPScale += 0.1
+
+    warn("Scale increased")
+    Function.CharacterExecute(Player.Character, Player.Name)
+end
+
+local function decreaseScale()
+    PlayerData[Player.Name].NONONOBScale -= 0.1
+    PlayerData[Player.Name].NONONOPScale -= 0.1
+
+    warn("Scale decreased")
+    Function.CharacterExecute(Player.Character, Player.Name)
+end
+
+local function morphEveryone()
+    for _, targetPlayer in ipairs(Players:GetPlayers()) do
+        if targetPlayer.Character then
+            Function.CharacterExecute(
+                targetPlayer.Character,
+                targetPlayer.Name
+            )
+        end
+    end
+end
+
+local function cycleMorph()
+    local partList = Function.PartListDefault()
+    local keys = {}
+
+    for key in pairs(partList) do
+        table.insert(keys, key)
+    end
+
+    currentMorph += 1
+
+    if currentMorph > #keys then
+        currentMorph = 1
+    end
+
+    local morph = keys[currentMorph]
+
+    for _, targetPlayer in ipairs(Players:GetPlayers()) do
+        task.spawn(function()
+            PlayerData[targetPlayer.Name].SelectedMorph =
+                Function.PartListDefault()[morph]
+
+            Function.CharacterExecute(
+                targetPlayer.Character,
+                targetPlayer.Name
+            )
+        end)
+    end
+
+    warn("Morph changed to " .. morph)
+end
+
+--------------------------------------------------
+-- MOBILE TARGET SELECTION
+--------------------------------------------------
+
+local selectingTarget = false
+local targetHighlight
+
+local function startTargetSelection()
+    selectingTarget = true
+
+    if targetHighlight then
+        targetHighlight:Destroy()
+    end
+
+    targetHighlight = Instance.new("Highlight")
+    targetHighlight.FillTransparency = 0.7
+    targetHighlight.OutlineColor = Color3.fromRGB(65, 155, 255)
+
+    warn("Tap a player to apply the morph")
+end
+
+UIS.TouchTapInWorld:Connect(function(positions, processed)
+    if not selectingTarget or processed then
+        return
+    end
+
+    local position = positions[1]
+    if not position then
+        return
+    end
+
+    local ray = Camera:ViewportPointToRay(position.X, position.Y)
+
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.FilterDescendantsInstances = {Player.Character}
+
+    local result = workspace:Raycast(
+        ray.Origin,
+        ray.Direction * 1000,
+        params
+    )
+
+    if result then
+        local model = result.Instance:FindFirstAncestorOfClass("Model")
+
+        if model and model:FindFirstChildOfClass("Humanoid") then
+            Function.CharacterExecute(model, model.Name)
+            warn("Morph applied to " .. model.Name)
+        end
+    end
+
+    selectingTarget = false
+
+    if targetHighlight then
+        targetHighlight:Destroy()
+        targetHighlight = nil
+    end
+end)
+
+--------------------------------------------------
+-- KEYBOARD CONTROLS
+--------------------------------------------------
+
+UIS.InputBegan:Connect(function(input, processed)
+    if processed then
+        return
+    end
+
+    if input.KeyCode == Enum.KeyCode.C then
+        toggleUV()
+
+    elseif input.KeyCode == Enum.KeyCode.RightBracket then
+        increaseScale()
+
+    elseif input.KeyCode == Enum.KeyCode.LeftBracket then
+        decreaseScale()
+
+    elseif input.KeyCode == Enum.KeyCode.B then
+        morphEveryone()
+
+    elseif input.KeyCode == Enum.KeyCode.P then
+        cycleMorph()
+
+    elseif input.KeyCode == Enum.KeyCode.Equals then
+        startTargetSelection()
+    end
+end)
+
+--------------------------------------------------
+-- MOBILE BUTTON GUI
+--------------------------------------------------
+
+local PlayerGui = Player:WaitForChild("PlayerGui")
+
+local oldGui = PlayerGui:FindFirstChild("ClemonMobileMenu")
+if oldGui then
+    oldGui:Destroy()
+end
+
+local mobileGui = Instance.new("ScreenGui")
+mobileGui.Name = "ClemonMobileMenu"
+mobileGui.ResetOnSpawn = false
+mobileGui.IgnoreGuiInset = true
+mobileGui.DisplayOrder = 20
+mobileGui.Parent = PlayerGui
+
+local function addCorner(object, radius)
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, radius)
+    corner.Parent = object
+end
+
+local toggle = Instance.new("TextButton")
+toggle.Name = "MenuToggle"
+toggle.Size = UDim2.fromOffset(48, 48)
+toggle.Position = UDim2.new(1, -60, 0.42, 0)
+toggle.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+toggle.Text = "RC"
+toggle.TextColor3 = Color3.new(1, 1, 1)
+toggle.TextSize = 17
+toggle.Font = Enum.Font.GothamBold
+toggle.Parent = mobileGui
+toggle.Active = true
+addCorner(toggle, 12)
+
+local panel = Instance.new("Frame")
+panel.Name = "MobilePanel"
+panel.Size = UDim2.fromOffset(210, 290)
+panel.Position = UDim2.new(1, -225, 0.5, -145)
+panel.BackgroundColor3 = Color3.fromRGB(25, 25, 32)
+panel.Visible = false
+panel.Parent = mobileGui
+addCorner(panel, 12)
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 40)
+title.BackgroundColor3 = Color3.fromRGB(42, 48, 60)
+title.Text = "CLEMONRC"
+title.TextColor3 = Color3.new(1, 1, 1)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 15
+title.Parent = panel
+addCorner(title, 10)
+
+local close = Instance.new("TextButton")
+close.Size = UDim2.fromOffset(30, 30)
+close.Position = UDim2.new(1, -35, 0, 5)
+close.BackgroundColor3 = Color3.fromRGB(170, 55, 55)
+close.Text = "X"
+close.TextColor3 = Color3.new(1, 1, 1)
+close.Font = Enum.Font.GothamBold
+close.TextSize = 14
+close.Parent = panel
+addCorner(close, 8)
+
+local buttonList = Instance.new("Frame")
+buttonList.Size = UDim2.new(1, -16, 1, -52)
+buttonList.Position = UDim2.fromOffset(8, 46)
+buttonList.BackgroundTransparency = 1
+buttonList.Parent = panel
+
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0, 5)
+layout.SortOrder = Enum.SortOrder.LayoutOrder
+layout.Parent = buttonList
+
+local function addButton(label, callback)
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(1, 0, 0, 37)
+    button.BackgroundColor3 = Color3.fromRGB(48, 56, 72)
+    button.Text = label
+    button.TextColor3 = Color3.new(1, 1, 1)
+    button.Font = Enum.Font.GothamBold
+    button.TextSize = 13
+    button.Parent = buttonList
+
+    addCorner(button, 8)
+
+    button.Activated:Connect(function()
+        callback()
+    end)
+
+    return button
+end
+
+addButton("C - Toggle UV", toggleUV)
+addButton("+ Increase Scale", increaseScale)
+addButton("- Decrease Scale", decreaseScale)
+addButton("B - Morph Everyone", morphEveryone)
+addButton("P - Cycle Morph", cycleMorph)
+addButton("Select Player to Morph", startTargetSelection)
+
+toggle.Activated:Connect(function()
+    panel.Visible = not panel.Visible
+end)
+
+close.Activated:Connect(function()
+    panel.Visible = false
+end)
+
+--------------------------------------------------
+-- END MOBILE CONTROLS
+--------------------------------------------------
+
 	game:GetService("UserInputService").InputBegan:Connect(function(input,gpe)
 		if not gpe then
 			if input.KeyCode == Enum.KeyCode.C then
@@ -3829,17 +4111,17 @@ function run(Player)
 				warn("Toggled UV")
 			end
 			if input.KeyCode == Enum.KeyCode.RightBracket then
-				PlayerData[Player.Name].NONONOBScale = PlayerData[Player.Name].NONONOBScale+ 0.1
-				warn("NONONOs set to "..	PlayerData[Player.Name].NONONOBScale)
-				PlayerData[Player.Name].NONONOPScale = PlayerData[Player.Name].NONONOPScale+ 0.1
-				warn("NONONOs set to "..	PlayerData[Player.Name].NONONOPScale)
+				PlayerData[Player.Name].BreastsScale = PlayerData[Player.Name].BreastsScale+ 0.1
+				warn("Breasts set to "..	PlayerData[Player.Name].BreastsScale)
+				PlayerData[Player.Name].ButtsScale = PlayerData[Player.Name].ButtsScale+ 0.1
+				warn("Butts set to "..	PlayerData[Player.Name].ButtsScale)
 				Function.CharacterExecute(Player.Character, Player.Name)
 			end
 			if input.KeyCode == Enum.KeyCode.LeftBracket then
-				PlayerData[Player.Name].NONONOBScale = PlayerData[Player.Name].NONONOBScale- 0.1
-				warn("NONONOs set to "..	PlayerData[Player.Name].NONONOBScale)
-				PlayerData[Player.Name].NONONOPScale = PlayerData[Player.Name].NONONOPScale- 0.1
-				warn("NONONOs set to "..	PlayerData[Player.Name].NONONOPScale)
+				PlayerData[Player.Name].BreastsScale = PlayerData[Player.Name].BreastsScale- 0.1
+				warn("Breasts set to "..	PlayerData[Player.Name].BreastsScale)
+				PlayerData[Player.Name].ButtsScale = PlayerData[Player.Name].ButtsScale- 0.1
+				warn("Butts set to "..	PlayerData[Player.Name].ButtsScale)
 				Function.CharacterExecute(Player.Character, Player.Name)
 			end
 			if input.KeyCode == Enum.KeyCode.B then
