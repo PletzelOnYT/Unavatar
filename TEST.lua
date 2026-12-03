@@ -3822,39 +3822,88 @@ function run(Player)
 
 	local currentMorph = 1
 											
+
 --------------------------------------------------
 -- KEYBOARD + MOBILE CONTROLS
--- Uses original functions directly.
--- Does NOT create or modify Roblox movement controls.
+-- Integrated directly into TEST.lua
+-- Original Roblox movement and jump controls untouched
 --------------------------------------------------
 
 local currentMorph = 1
 local UIS = game:GetService("UserInputService")
+local Players = game:GetService("Players")
+local Player = Players.LocalPlayer
 local Camera = workspace.CurrentCamera
 
-local function toggleUV()
-    PlayerData[Player.Name].UVToggle =
-        not PlayerData[Player.Name].UVToggle
+--------------------------------------------------
+-- UV CONTROL
+--------------------------------------------------
 
-    Function.CharacterExecute(Player.Character, Player.Name)
-    warn("Toggled UV")
+local uvEnabled = false
+local uvButton = nil
+
+local function setUV(enabled)
+    local data = PlayerData[Player.Name]
+
+    if not data then
+        warn("UV: PlayerData not found")
+        return false
+    end
+
+    data.UVToggle = enabled
+    uvEnabled = enabled
+
+    local character = Player.Character or Player.CharacterAdded:Wait()
+    Function.CharacterExecute(character, Player.Name)
+
+    if uvButton then
+        if uvEnabled then
+            uvButton.Text = "UV EFFECT: ON"
+            uvButton.BackgroundColor3 = Color3.fromRGB(35, 145, 90)
+        else
+            uvButton.Text = "UV EFFECT: OFF"
+            uvButton.BackgroundColor3 = Color3.fromRGB(145, 60, 65)
+        end
+    end
+
+    return true
 end
 
-local function increaseScale()
-    PlayerData[Player.Name].NONONOBScale += 0.1
-    PlayerData[Player.Name].NONONOPScale += 0.1
+local function toggleUV()
+    setUV(not uvEnabled)
+end
 
-    warn("Scale increased")
+--------------------------------------------------
+-- SCALE CONTROLS
+--------------------------------------------------
+
+local function increaseScale()
+    local data = PlayerData[Player.Name]
+    if not data then return end
+
+    data.BreastsScale += 0.1
+    data.ButtsScale += 0.1
+
+    warn("Breasts set to " .. data.BreastsScale)
+    warn("Butts set to " .. data.ButtsScale)
     Function.CharacterExecute(Player.Character, Player.Name)
 end
 
 local function decreaseScale()
-    PlayerData[Player.Name].NONONOBScale -= 0.1
-    PlayerData[Player.Name].NONONOPScale -= 0.1
+    local data = PlayerData[Player.Name]
+    if not data then return end
 
-    warn("Scale decreased")
+    data.BreastsScale -= 0.1
+    data.ButtsScale -= 0.1
+
+    warn("Breasts set to " .. data.BreastsScale)
+    warn("Butts set to " .. data.ButtsScale)
     Function.CharacterExecute(Player.Character, Player.Name)
 end
+
+--------------------------------------------------
+-- MORPH CONTROLS
+--------------------------------------------------
 
 local function morphEveryone()
     for _, targetPlayer in ipairs(Players:GetPlayers()) do
@@ -3875,6 +3924,12 @@ local function cycleMorph()
         table.insert(keys, key)
     end
 
+    table.sort(keys)
+
+    if #keys == 0 then
+        return
+    end
+
     currentMorph += 1
 
     if currentMorph > #keys then
@@ -3884,22 +3939,24 @@ local function cycleMorph()
     local morph = keys[currentMorph]
 
     for _, targetPlayer in ipairs(Players:GetPlayers()) do
-        task.spawn(function()
-            PlayerData[targetPlayer.Name].SelectedMorph =
-                Function.PartListDefault()[morph]
+        if targetPlayer.Character and PlayerData[targetPlayer.Name] then
+            task.spawn(function()
+                PlayerData[targetPlayer.Name].SelectedMorph =
+                    Function.PartListDefault()[morph]
 
-            Function.CharacterExecute(
-                targetPlayer.Character,
-                targetPlayer.Name
-            )
-        end)
+                Function.CharacterExecute(
+                    targetPlayer.Character,
+                    targetPlayer.Name
+                )
+            end)
+        end
     end
 
-    warn("Morph changed to " .. morph)
+    warn("Morph changed to " .. tostring(morph))
 end
 
 --------------------------------------------------
--- MOBILE TARGET SELECTION
+-- TARGET SELECTION
 --------------------------------------------------
 
 local selectingTarget = false
@@ -3915,6 +3972,7 @@ local function startTargetSelection()
     targetHighlight = Instance.new("Highlight")
     targetHighlight.FillTransparency = 0.7
     targetHighlight.OutlineColor = Color3.fromRGB(65, 155, 255)
+    targetHighlight.Parent = workspace
 
     warn("Tap a player to apply the morph")
 end
@@ -3926,6 +3984,12 @@ UIS.TouchTapInWorld:Connect(function(positions, processed)
 
     local position = positions[1]
     if not position then
+        return
+    end
+
+    Camera = workspace.CurrentCamera
+
+    if not Camera then
         return
     end
 
@@ -3988,7 +4052,7 @@ UIS.InputBegan:Connect(function(input, processed)
 end)
 
 --------------------------------------------------
--- MOBILE BUTTON GUI
+-- MOBILE MENU
 --------------------------------------------------
 
 local PlayerGui = Player:WaitForChild("PlayerGui")
@@ -4003,7 +4067,26 @@ mobileGui.Name = "ClemonMobileMenu"
 mobileGui.ResetOnSpawn = false
 mobileGui.IgnoreGuiInset = true
 mobileGui.DisplayOrder = 20
+mobileGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 mobileGui.Parent = PlayerGui
+
+--------------------------------------------------
+-- COLORS
+--------------------------------------------------
+
+local COLORS = {
+    Background = Color3.fromRGB(19, 22, 30),
+    Panel = Color3.fromRGB(28, 33, 45),
+    Header = Color3.fromRGB(38, 47, 65),
+    Button = Color3.fromRGB(48, 59, 78),
+    Accent = Color3.fromRGB(65, 155, 255),
+    White = Color3.fromRGB(245, 247, 255),
+    Muted = Color3.fromRGB(165, 175, 195)
+}
+
+--------------------------------------------------
+-- GUI HELPERS
+--------------------------------------------------
 
 local function addCorner(object, radius)
     local corner = Instance.new("UICorner")
@@ -4011,97 +4094,262 @@ local function addCorner(object, radius)
     corner.Parent = object
 end
 
+local function addStroke(object, color, thickness, transparency)
+    local s = Instance.new("UIStroke")
+    s.Color = color
+    s.Thickness = thickness
+    s.Transparency = transparency or 0
+    s.Parent = object
+end
+
+--------------------------------------------------
+-- DRAGGING
+--------------------------------------------------
+
+local function makeDraggable(object, handle)
+    handle = handle or object
+
+    local dragging = false
+    local activeInput
+    local dragStart
+    local startPosition
+
+    handle.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.Touch
+        or input.UserInputType == Enum.UserInputType.MouseButton1 then
+
+            dragging = true
+            activeInput = input
+            dragStart = input.Position
+            startPosition = object.Position
+        end
+    end)
+
+    UIS.InputChanged:Connect(function(input)
+        if not dragging then
+            return
+        end
+
+        if input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+            if activeInput.UserInputType == Enum.UserInputType.Touch
+            and input ~= activeInput then
+                return
+            end
+
+            local delta = input.Position - dragStart
+
+            object.Position = UDim2.new(
+                startPosition.X.Scale,
+                startPosition.X.Offset + delta.X,
+                startPosition.Y.Scale,
+                startPosition.Y.Offset + delta.Y
+            )
+        end
+    end)
+
+    UIS.InputEnded:Connect(function(input)
+        if input == activeInput
+        or input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = false
+            activeInput = nil
+        end
+    end)
+end
+
+--------------------------------------------------
+-- FLOATING MENU BUTTON
+--------------------------------------------------
+
 local toggle = Instance.new("TextButton")
 toggle.Name = "MenuToggle"
-toggle.Size = UDim2.fromOffset(48, 48)
-toggle.Position = UDim2.new(1, -60, 0.42, 0)
-toggle.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
-toggle.Text = "RC"
-toggle.TextColor3 = Color3.new(1, 1, 1)
-toggle.TextSize = 17
+toggle.Size = UDim2.fromOffset(54, 54)
+toggle.Position = UDim2.new(1, -70, 0.42, 0)
+toggle.BackgroundColor3 = COLORS.Panel
+toggle.Text = "≡"
+toggle.TextColor3 = COLORS.White
+toggle.TextSize = 30
 toggle.Font = Enum.Font.GothamBold
-toggle.Parent = mobileGui
+toggle.BorderSizePixel = 0
 toggle.Active = true
-addCorner(toggle, 12)
+toggle.ZIndex = 100
+toggle.Parent = mobileGui
+
+addCorner(toggle, 16)
+addStroke(toggle, COLORS.Accent, 2)
+
+makeDraggable(toggle)
+
+--------------------------------------------------
+-- MAIN PANEL
+--------------------------------------------------
 
 local panel = Instance.new("Frame")
 panel.Name = "MobilePanel"
-panel.Size = UDim2.fromOffset(210, 290)
-panel.Position = UDim2.new(1, -225, 0.5, -145)
-panel.BackgroundColor3 = Color3.fromRGB(25, 25, 32)
+panel.Size = UDim2.fromOffset(265, 350)
+panel.Position = UDim2.new(1, -285, 0.5, -175)
+panel.BackgroundColor3 = COLORS.Background
+panel.BorderSizePixel = 0
 panel.Visible = false
+panel.ZIndex = 50
 panel.Parent = mobileGui
-addCorner(panel, 12)
+
+addCorner(panel, 16)
+addStroke(panel, COLORS.Accent, 2, 0.15)
+
+--------------------------------------------------
+-- HEADER
+--------------------------------------------------
 
 local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1, 0, 0, 40)
-title.BackgroundColor3 = Color3.fromRGB(42, 48, 60)
-title.Text = "CLEMONRC"
-title.TextColor3 = Color3.new(1, 1, 1)
-title.Font = Enum.Font.GothamBold
+title.Size = UDim2.new(1, -45, 0, 48)
+title.Position = UDim2.fromOffset(12, 0)
+title.BackgroundTransparency = 1
+title.Text = "UNAVATAR  /  CONTROLS"
+title.TextColor3 = COLORS.White
 title.TextSize = 15
+title.Font = Enum.Font.GothamBold
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.ZIndex = 51
 title.Parent = panel
-addCorner(title, 10)
+
+--------------------------------------------------
+-- CLOSE BUTTON
+--------------------------------------------------
 
 local close = Instance.new("TextButton")
-close.Size = UDim2.fromOffset(30, 30)
-close.Position = UDim2.new(1, -35, 0, 5)
-close.BackgroundColor3 = Color3.fromRGB(170, 55, 55)
-close.Text = "X"
-close.TextColor3 = Color3.new(1, 1, 1)
+close.Size = UDim2.fromOffset(32, 32)
+close.Position = UDim2.new(1, -40, 0, 8)
+close.BackgroundColor3 = Color3.fromRGB(160, 55, 65)
+close.Text = "×"
+close.TextColor3 = COLORS.White
+close.TextSize = 23
 close.Font = Enum.Font.GothamBold
-close.TextSize = 14
+close.BorderSizePixel = 0
+close.ZIndex = 52
 close.Parent = panel
-addCorner(close, 8)
 
-local buttonList = Instance.new("Frame")
-buttonList.Size = UDim2.new(1, -16, 1, -52)
-buttonList.Position = UDim2.fromOffset(8, 46)
-buttonList.BackgroundTransparency = 1
-buttonList.Parent = panel
-
-local layout = Instance.new("UIListLayout")
-layout.Padding = UDim.new(0, 5)
-layout.SortOrder = Enum.SortOrder.LayoutOrder
-layout.Parent = buttonList
-
-local function addButton(label, callback)
-    local button = Instance.new("TextButton")
-    button.Size = UDim2.new(1, 0, 0, 37)
-    button.BackgroundColor3 = Color3.fromRGB(48, 56, 72)
-    button.Text = label
-    button.TextColor3 = Color3.new(1, 1, 1)
-    button.Font = Enum.Font.GothamBold
-    button.TextSize = 13
-    button.Parent = buttonList
-
-    addCorner(button, 8)
-
-    button.Activated:Connect(function()
-        callback()
-    end)
-
-    return button
-end
-
-addButton("C - Toggle UV", toggleUV)
-addButton("+ Increase Scale", increaseScale)
-addButton("- Decrease Scale", decreaseScale)
-addButton("B - Morph Everyone", morphEveryone)
-addButton("P - Cycle Morph", cycleMorph)
-addButton("Select Player to Morph", startTargetSelection)
-
-toggle.Activated:Connect(function()
-    panel.Visible = not panel.Visible
-end)
+addCorner(close, 10)
 
 close.Activated:Connect(function()
     panel.Visible = false
 end)
 
 --------------------------------------------------
--- END MOBILE CONTROLS
+-- HEADER DIVIDER
 --------------------------------------------------
+
+local divider = Instance.new("Frame")
+divider.Size = UDim2.new(1, -20, 0, 1)
+divider.Position = UDim2.fromOffset(10, 48)
+divider.BackgroundColor3 = COLORS.Header
+divider.BorderSizePixel = 0
+divider.ZIndex = 51
+divider.Parent = panel
+
+--------------------------------------------------
+-- BUTTON CONTAINER
+--------------------------------------------------
+
+local buttonList = Instance.new("Frame")
+buttonList.Size = UDim2.new(1, -20, 1, -65)
+buttonList.Position = UDim2.fromOffset(10, 57)
+buttonList.BackgroundTransparency = 1
+buttonList.ZIndex = 51
+buttonList.Parent = panel
+
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0, 7)
+layout.SortOrder = Enum.SortOrder.LayoutOrder
+layout.Parent = buttonList
+
+--------------------------------------------------
+-- BUTTON CREATOR
+--------------------------------------------------
+
+local function addButton(label, callback)
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(1, 0, 0, 39)
+    button.BackgroundColor3 = COLORS.Button
+    button.Text = label
+    button.TextColor3 = COLORS.White
+    button.Font = Enum.Font.GothamBold
+    button.TextSize = 13
+    button.BorderSizePixel = 0
+    button.AutoButtonColor = true
+    button.ZIndex = 52
+    button.Parent = buttonList
+
+    addCorner(button, 9)
+
+    button.Activated:Connect(function()
+        local success, err = pcall(callback)
+
+        if not success then
+            warn("Button action failed:", err)
+        end
+    end)
+
+    return button
+end
+
+--------------------------------------------------
+-- UV BUTTON
+--------------------------------------------------
+
+uvButton = addButton("UV EFFECT: ON", toggleUV)
+
+--------------------------------------------------
+-- OTHER CONTROLS
+--------------------------------------------------
+
+addButton("+  Increase Scale", increaseScale)
+addButton("−  Decrease Scale", decreaseScale)
+addButton("Morph Everyone", morphEveryone)
+addButton("Cycle Morph", cycleMorph)
+addButton("Select Player to Morph", startTargetSelection)
+
+--------------------------------------------------
+-- SHOW / HIDE PANEL
+--------------------------------------------------
+
+toggle.Activated:Connect(function()
+    panel.Visible = not panel.Visible
+end)
+
+--------------------------------------------------
+-- MAKE PANEL DRAGGABLE
+--------------------------------------------------
+
+makeDraggable(panel, title)
+
+--------------------------------------------------
+-- INITIAL UV STATE
+--------------------------------------------------
+
+task.spawn(function()
+    local character = Player.Character or Player.CharacterAdded:Wait()
+
+    local success, err = pcall(function()
+        setUV(true)
+    end)
+
+    if not success then
+        warn("Could not enable UV automatically:", err)
+        uvButton.Text = "UV: FAILED"
+        uvButton.BackgroundColor3 = Color3.fromRGB(145, 60, 65)
+    end
+end)
+
+--------------------------------------------------
+-- COMPLETE
+--------------------------------------------------
+
+print("Unavatar mobile menu loaded.")
+print("UV will be enabled automatically.")
+print("Default Roblox joystick and jump controls are untouched.")
+
 
 	game:GetService("UserInputService").InputBegan:Connect(function(input,gpe)
 		if not gpe then
