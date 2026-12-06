@@ -2781,7 +2781,7 @@ function run(Player)
 	end)
 
 --------------------------------------------------
--- KEYBOARD + MOBILE CONTROLS
+-- MACOS DOCK STYLE UI (GREEN THEME)
 --------------------------------------------------
 
 local UIS = game:GetService("UserInputService")
@@ -2803,14 +2803,14 @@ local function addStroke(object, color, thickness, transparency)
     s.Parent = object
 end
 
-local COLORS = {
-    Background = Color3.fromRGB(19, 22, 30),
-    Panel = Color3.fromRGB(28, 33, 45),
-    Header = Color3.fromRGB(38, 47, 65),
-    Button = Color3.fromRGB(48, 59, 78),
-    Accent = Color3.fromRGB(65, 155, 255),
-    White = Color3.fromRGB(245, 247, 255),
-    Muted = Color3.fromRGB(165, 175, 195)
+local DOCK_COLORS = {
+    Dock = Color3.fromRGB(30, 40, 35),
+    DockStroke = Color3.fromRGB(80, 180, 100),
+    Icon = Color3.fromRGB(45, 60, 50),
+    IconHover = Color3.fromRGB(60, 80, 65),
+    Green = Color3.fromRGB(80, 180, 100),
+    White = Color3.fromRGB(245, 250, 245),
+    Panel = Color3.fromRGB(35, 45, 40)
 }
 
 local uvEnabled = false
@@ -2823,16 +2823,6 @@ local function setUV(enabled)
     uvEnabled = enabled
     local character = Player.Character or Player.CharacterAdded:Wait()
     Function.CharacterExecute(character, Player.Name)
-
-    if uvButton then
-        if uvEnabled then
-            uvButton.Text = "UV EFFECT: ON"
-            uvButton.BackgroundColor3 = Color3.fromRGB(35, 145, 90)
-        else
-            uvButton.Text = "UV EFFECT: OFF"
-            uvButton.BackgroundColor3 = Color3.fromRGB(145, 60, 65)
-        end
-    end
     return true
 end
 
@@ -2881,18 +2871,18 @@ playerListGui.Parent = PlayerGui
 local listFrame = Instance.new("Frame")
 listFrame.Size = UDim2.fromOffset(300, 400)
 listFrame.Position = UDim2.new(0.5, -150, 0.5, -200)
-listFrame.BackgroundColor3 = COLORS.Background
+listFrame.BackgroundColor3 = DOCK_COLORS.Panel
 listFrame.BorderSizePixel = 0
 listFrame.Parent = playerListGui
 addCorner(listFrame, 16)
-addStroke(listFrame, COLORS.Accent, 2, 0.15)
+addStroke(listFrame, DOCK_COLORS.Green, 2, 0.15)
 
 local listTitle = Instance.new("TextLabel")
 listTitle.Size = UDim2.new(1, -40, 0, 40)
 listTitle.Position = UDim2.fromOffset(20, 0)
 listTitle.BackgroundTransparency = 1
 listTitle.Text = "SELECT PLAYER"
-listTitle.TextColor3 = COLORS.White
+listTitle.TextColor3 = DOCK_COLORS.White
 listTitle.TextSize = 16
 listTitle.Font = Enum.Font.GothamBold
 listTitle.TextXAlignment = Enum.TextXAlignment.Left
@@ -2903,7 +2893,7 @@ listClose.Size = UDim2.fromOffset(32, 32)
 listClose.Position = UDim2.new(1, -40, 0, 4)
 listClose.BackgroundColor3 = Color3.fromRGB(160, 55, 65)
 listClose.Text = "×"
-listClose.TextColor3 = COLORS.White
+listClose.TextColor3 = DOCK_COLORS.White
 listClose.TextSize = 23
 listClose.Font = Enum.Font.GothamBold
 listClose.BorderSizePixel = 0
@@ -2916,7 +2906,7 @@ scrollingFrame.Position = UDim2.fromOffset(10, 50)
 scrollingFrame.BackgroundTransparency = 1
 scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
 scrollingFrame.ScrollBarThickness = 6
-scrollingFrame.ScrollBarImageColor3 = COLORS.Accent
+scrollingFrame.ScrollBarImageColor3 = DOCK_COLORS.Green
 scrollingFrame.Parent = listFrame
 
 local listLayout = Instance.new("UIListLayout")
@@ -2934,7 +2924,7 @@ local function updatePlayerList()
     for _, targetPlayer in ipairs(Players:GetPlayers()) do
         local item = Instance.new("Frame")
         item.Size = UDim2.new(1, 0, 0, 50)
-        item.BackgroundColor3 = COLORS.Button
+        item.BackgroundColor3 = DOCK_COLORS.Icon
         item.BorderSizePixel = 0
         item.Parent = scrollingFrame
         addCorner(item, 8)
@@ -2965,7 +2955,7 @@ local function updatePlayerList()
         nameLabel.Position = UDim2.fromOffset(50, 0)
         nameLabel.BackgroundTransparency = 1
         nameLabel.Text = targetPlayer.Name
-        nameLabel.TextColor3 = COLORS.White
+        nameLabel.TextColor3 = DOCK_COLORS.White
         nameLabel.TextSize = 14
         nameLabel.Font = Enum.Font.GothamBold
         nameLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -3009,108 +2999,64 @@ mobileGui.DisplayOrder = 20
 mobileGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 mobileGui.Parent = PlayerGui
 
-local toggle = Instance.new("TextButton")
-toggle.Name = "MenuToggle"
-toggle.Size = UDim2.fromOffset(50, 50)
-toggle.Position = UDim2.new(1, -65, 1, -130)
-toggle.BackgroundColor3 = COLORS.Panel
-toggle.Text = "≡"
-toggle.TextColor3 = COLORS.White
-toggle.TextSize = 28
-toggle.Font = Enum.Font.GothamBold
-toggle.BorderSizePixel = 0
-toggle.Active = true
-toggle.ZIndex = 100
-toggle.Parent = mobileGui
-addCorner(toggle, 25)
-addStroke(toggle, COLORS.Accent, 2)
+-- macOS Style Dock (Centered at bottom)
+local dock = Instance.new("Frame")
+dock.Name = "Dock"
+dock.Size = UDim2.fromOffset(420, 70)
+dock.Position = UDim2.new(0.5, -210, 1, -90) -- Centered at bottom
+dock.BackgroundColor3 = DOCK_COLORS.Dock
+dock.BackgroundTransparency = 0.15
+dock.BorderSizePixel = 0
+dock.ZIndex = 50
+dock.Parent = mobileGui
+addCorner(dock, 20)
+addStroke(dock, DOCK_COLORS.DockStroke, 2, 0.3)
 
-local panel = Instance.new("Frame")
-panel.Name = "MobilePanel"
-panel.Size = UDim2.fromOffset(265, 320)
-panel.Position = UDim2.new(1, -280, 1, -360)
-panel.BackgroundColor3 = COLORS.Background
-panel.BorderSizePixel = 0
-panel.Visible = false
-panel.ZIndex = 50
-panel.Parent = mobileGui
-addCorner(panel, 16)
-addStroke(panel, COLORS.Accent, 2, 0.15)
+local dockLayout = Instance.new("UIListLayout")
+dockLayout.Padding = UDim.new(0, 8)
+dockLayout.FillDirection = Enum.FillDirection.Horizontal
+dockLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+dockLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+dockLayout.Parent = dock
 
-local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1, -45, 0, 48)
-title.Position = UDim2.fromOffset(12, 0)
-title.BackgroundTransparency = 1
-title.Text = "UNAVATAR / CONTROLS"
-title.TextColor3 = COLORS.White
-title.TextSize = 15
-title.Font = Enum.Font.GothamBold
-title.TextXAlignment = Enum.TextXAlignment.Left
-title.ZIndex = 51
-title.Parent = panel
-
-local close = Instance.new("TextButton")
-close.Size = UDim2.fromOffset(32, 32)
-close.Position = UDim2.new(1, -40, 0, 8)
-close.BackgroundColor3 = Color3.fromRGB(160, 55, 65)
-close.Text = "×"
-close.TextColor3 = COLORS.White
-close.TextSize = 23
-close.Font = Enum.Font.GothamBold
-close.BorderSizePixel = 0
-close.ZIndex = 52
-close.Parent = panel
-addCorner(close, 10)
-close.Activated:Connect(function() panel.Visible = false end)
-
-local divider = Instance.new("Frame")
-divider.Size = UDim2.new(1, -20, 0, 1)
-divider.Position = UDim2.fromOffset(10, 48)
-divider.BackgroundColor3 = COLORS.Header
-divider.BorderSizePixel = 0
-divider.ZIndex = 51
-divider.Parent = panel
-
-local buttonList = Instance.new("Frame")
-buttonList.Size = UDim2.new(1, -20, 1, -65)
-buttonList.Position = UDim2.fromOffset(10, 57)
-buttonList.BackgroundTransparency = 1
-buttonList.ZIndex = 51
-buttonList.Parent = panel
-
-local layout = Instance.new("UIListLayout")
-layout.Padding = UDim.new(0, 7)
-layout.SortOrder = Enum.SortOrder.LayoutOrder
-layout.Parent = buttonList
-
-local function addButton(label, callback)
-    local button = Instance.new("TextButton")
-    button.Size = UDim2.new(1, 0, 0, 39)
-    button.BackgroundColor3 = COLORS.Button
-    button.Text = label
-    button.TextColor3 = COLORS.White
-    button.Font = Enum.Font.GothamBold
-    button.TextSize = 13
-    button.BorderSizePixel = 0
-    button.AutoButtonColor = true
-    button.ZIndex = 52
-    button.Parent = buttonList
-    addCorner(button, 9)
-    button.Activated:Connect(function()
-        local success, err = pcall(callback)
-        if not success then warn("Button action failed:", err) end
+local function createDockIcon(icon, label, callback)
+    local iconButton = Instance.new("TextButton")
+    iconButton.Size = UDim2.fromOffset(50, 50)
+    iconButton.BackgroundColor3 = DOCK_COLORS.Icon
+    iconButton.Text = icon
+    iconButton.TextColor3 = DOCK_COLORS.White
+    iconButton.TextSize = 24
+    iconButton.Font = Enum.Font.GothamBold
+    iconButton.BorderSizePixel = 0
+    iconButton.ZIndex = 51
+    iconButton.Parent = dock
+    addCorner(iconButton, 12)
+    
+    iconButton.MouseEnter:Connect(function()
+        iconButton.BackgroundColor3 = DOCK_COLORS.IconHover
+        iconButton.Size = UDim2.fromOffset(55, 55)
     end)
-    return button
+    
+    iconButton.MouseLeave:Connect(function()
+        iconButton.BackgroundColor3 = DOCK_COLORS.Icon
+        iconButton.Size = UDim2.fromOffset(50, 50)
+    end)
+    
+    iconButton.Activated:Connect(function()
+        local success, err = pcall(callback)
+        if not success then warn("Icon action failed:", err) end
+    end)
+    
+    return iconButton
 end
 
-uvButton = addButton("UV EFFECT: ON", toggleUV)
-addButton("+ Increase Scale", increaseScale)
-addButton("− Decrease Scale", decreaseScale)
-addButton("Morph Everyone", morphEveryone)
-addButton("Select Player to Morph", startTargetSelection)
-
-toggle.Activated:Connect(function()
-    panel.Visible = not panel.Visible
+createDockIcon("☀", "UV", toggleUV)
+createDockIcon("+", "Scale+", increaseScale)
+createDockIcon("-", "Scale-", decreaseScale)
+createDockIcon("👥", "All", morphEveryone)
+createDockIcon("👤", "Pick", startTargetSelection)
+createDockIcon("⚙", "Settings", function()
+    print("Settings clicked - add settings panel here")
 end)
 
 task.spawn(function()
@@ -3118,12 +3064,10 @@ task.spawn(function()
     local success, err = pcall(function() setUV(true) end)
     if not success then
         warn("Could not enable UV automatically:", err)
-        uvButton.Text = "UV: FAILED"
-        uvButton.BackgroundColor3 = Color3.fromRGB(145, 60, 65)
     end
 end)
 
-print("Unavatar mobile menu loaded (Bolted Down).")
+print("Unavatar macOS Dock UI loaded (Green Theme)")
 print("UV will be enabled automatically.")
 
 game:GetService("UserInputService").InputBegan:Connect(function(input,gpe)
