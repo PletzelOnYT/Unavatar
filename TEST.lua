@@ -2659,8 +2659,6 @@ function run(Player)
 
 
 
-											
-
 --------------------------------------------------
 -- KEYBOARD + MOBILE CONTROLS
 -- Integrated directly into TEST.lua
@@ -2668,217 +2666,9 @@ function run(Player)
 --------------------------------------------------
 
 local UIS = game:GetService("UserInputService")
-local Players = game:GetService("Players")
 local Player = Players.LocalPlayer
 local Camera = workspace.CurrentCamera
-
---------------------------------------------------
--- UV CONTROL
---------------------------------------------------
-
-local uvEnabled = false
-local uvButton = nil
-
-local function setUV(enabled)
-    local data = PlayerData[Player.Name]
-
-    if not data then
-        warn("UV: PlayerData not found")
-        return false
-    end
-
-    data.UVToggle = enabled
-    uvEnabled = enabled
-
-    local character = Player.Character or Player.CharacterAdded:Wait()
-    Function.CharacterExecute(character, Player.Name)
-
-    if uvButton then
-        if uvEnabled then
-            uvButton.Text = "UV EFFECT: ON"
-            uvButton.BackgroundColor3 = Color3.fromRGB(35, 145, 90)
-        else
-            uvButton.Text = "UV EFFECT: OFF"
-            uvButton.BackgroundColor3 = Color3.fromRGB(145, 60, 65)
-        end
-    end
-
-    return true
-end
-
-local function toggleUV()
-    setUV(not uvEnabled)
-end
-
---------------------------------------------------
--- SCALE CONTROLS
---------------------------------------------------
-
-local function increaseScale()
-    local data = PlayerData[Player.Name]
-    if not data then return end
-
-    data.BreastsScale += 0.1
-    data.ButtsScale += 0.1
-
-    warn("Breasts set to " .. data.BreastsScale)
-    warn("Butts set to " .. data.ButtsScale)
-    Function.CharacterExecute(Player.Character, Player.Name)
-end
-
-local function decreaseScale()
-    local data = PlayerData[Player.Name]
-    if not data then return end
-
-    data.BreastsScale -= 0.1
-    data.ButtsScale -= 0.1
-
-    warn("Breasts set to " .. data.BreastsScale)
-    warn("Butts set to " .. data.ButtsScale)
-    Function.CharacterExecute(Player.Character, Player.Name)
-end
-
---------------------------------------------------
--- MORPH CONTROLS
---------------------------------------------------
-
-local function morphEveryone()
-    for _, targetPlayer in ipairs(Players:GetPlayers()) do
-        if targetPlayer.Character then
-            Function.CharacterExecute(
-                targetPlayer.Character,
-                targetPlayer.Name
-            )
-        end
-    end
-end
-
-
---------------------------------------------------
--- TARGET SELECTION
---------------------------------------------------
-
-local selectingTarget = false
-local targetHighlight
-
-local function startTargetSelection()
-    selectingTarget = true
-
-    if targetHighlight then
-        targetHighlight:Destroy()
-    end
-
-    targetHighlight = Instance.new("Highlight")
-    targetHighlight.FillTransparency = 0.7
-    targetHighlight.OutlineColor = Color3.fromRGB(65, 155, 255)
-    targetHighlight.Parent = workspace
-
-    warn("Tap a player to apply the morph")
-end
-
-UIS.TouchTapInWorld:Connect(function(positions, processed)
-    if not selectingTarget or processed then
-        return
-    end
-
-    local position = positions[1]
-    if not position then
-        return
-    end
-
-    Camera = workspace.CurrentCamera
-
-    if not Camera then
-        return
-    end
-
-    local ray = Camera:ViewportPointToRay(position.X, position.Y)
-
-    local params = RaycastParams.new()
-    params.FilterType = Enum.RaycastFilterType.Exclude
-    params.FilterDescendantsInstances = {Player.Character}
-
-    local result = workspace:Raycast(
-        ray.Origin,
-        ray.Direction * 1000,
-        params
-    )
-
-    if result then
-        local model = result.Instance:FindFirstAncestorOfClass("Model")
-
-        if model and model:FindFirstChildOfClass("Humanoid") then
-            Function.CharacterExecute(model, model.Name)
-            warn("Morph applied to " .. model.Name)
-        end
-    end
-
-    selectingTarget = false
-
-    if targetHighlight then
-        targetHighlight:Destroy()
-        targetHighlight = nil
-    end
-end)
-
---------------------------------------------------
--- KEYBOARD CONTROLS
---------------------------------------------------
-
-UIS.InputBegan:Connect(function(input, processed)
-    if processed then
-        return
-    end
-
-    if input.KeyCode == Enum.KeyCode.C then
-        toggleUV()
-
-    elseif input.KeyCode == Enum.KeyCode.RightBracket then
-        increaseScale()
-
-    elseif input.KeyCode == Enum.KeyCode.LeftBracket then
-        decreaseScale()
-
-    elseif input.KeyCode == Enum.KeyCode.B then
-        morphEveryone()
-
-    elseif input.KeyCode == Enum.KeyCode.Equals then
-        startTargetSelection()
-    end
-end)
-
---------------------------------------------------
--- MOBILE MENU
---------------------------------------------------
-
 local PlayerGui = Player:WaitForChild("PlayerGui")
-
-local oldGui = PlayerGui:FindFirstChild("ClemonMobileMenu")
-if oldGui then
-    oldGui:Destroy()
-end
-
-local mobileGui = Instance.new("ScreenGui")
-mobileGui.Name = "ClemonMobileMenu"
-mobileGui.ResetOnSpawn = false
-mobileGui.IgnoreGuiInset = true
-mobileGui.DisplayOrder = 20
-mobileGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-mobileGui.Parent = PlayerGui
-
---------------------------------------------------
--- COLORS
---------------------------------------------------
-
-local COLORS = {
-    Background = Color3.fromRGB(19, 22, 30),
-    Panel = Color3.fromRGB(28, 33, 45),
-    Header = Color3.fromRGB(38, 47, 65),
-    Button = Color3.fromRGB(48, 59, 78),
-    Accent = Color3.fromRGB(65, 155, 255),
-    White = Color3.fromRGB(245, 247, 255),
-    Muted = Color3.fromRGB(165, 175, 195)
-}
 
 --------------------------------------------------
 -- GUI HELPERS
@@ -2955,8 +2745,284 @@ local function makeDraggable(object, handle)
 end
 
 --------------------------------------------------
--- FLOATING MENU BUTTON
+-- COLORS
 --------------------------------------------------
+
+local COLORS = {
+    Background = Color3.fromRGB(19, 22, 30),
+    Panel = Color3.fromRGB(28, 33, 45),
+    Header = Color3.fromRGB(38, 47, 65),
+    Button = Color3.fromRGB(48, 59, 78),
+    Accent = Color3.fromRGB(65, 155, 255),
+    White = Color3.fromRGB(245, 247, 255),
+    Muted = Color3.fromRGB(165, 175, 195)
+}
+
+--------------------------------------------------
+-- UV CONTROL
+--------------------------------------------------
+
+local uvEnabled = false
+local uvButton = nil
+
+local function setUV(enabled)
+    local data = PlayerData[Player.Name]
+
+    if not data then
+        warn("UV: PlayerData not found")
+        return false
+    end
+
+    data.UVToggle = enabled
+    uvEnabled = enabled
+
+    local character = Player.Character or Player.CharacterAdded:Wait()
+    Function.CharacterExecute(character, Player.Name)
+
+    if uvButton then
+        if uvEnabled then
+            uvButton.Text = "UV EFFECT: ON"
+            uvButton.BackgroundColor3 = Color3.fromRGB(35, 145, 90)
+        else
+            uvButton.Text = "UV EFFECT: OFF"
+            uvButton.BackgroundColor3 = Color3.fromRGB(145, 60, 65)
+        end
+    end
+
+    return true
+end
+
+local function toggleUV()
+    setUV(not uvEnabled)
+end
+
+--------------------------------------------------
+-- SCALE CONTROLS
+--------------------------------------------------
+
+local function increaseScale()
+    local data = PlayerData[Player.Name]
+    if not data then return end
+
+    data.BreastsScale += 0.1
+    data.ButtsScale += 0.1
+
+    warn("Breasts set to " .. data.BreastsScale)
+    warn("Butts set to " .. data.ButtsScale)
+    Function.CharacterExecute(Player.Character, Player.Name)
+end
+
+local function decreaseScale()
+    local data = PlayerData[Player.Name]
+    if not data then return end
+
+    data.BreastsScale -= 0.1
+    data.ButtsScale -= 0.1
+
+    warn("Breasts set to " .. data.BreastsScale)
+    warn("Butts set to " .. data.ButtsScale)
+    Function.CharacterExecute(Player.Character, Player.Name)
+end
+
+--------------------------------------------------
+-- MORPH CONTROLS (Updated to respect UV & Scale)
+--------------------------------------------------
+
+local function morphEveryone()
+    local localData = PlayerData[Player.Name]
+    for _, targetPlayer in ipairs(Players:GetPlayers()) do
+        Function.PlayerDataAdd(targetPlayer.Name)
+        -- Copy local player's UV and scale settings to target
+        PlayerData[targetPlayer.Name].UVToggle = localData.UVToggle
+        PlayerData[targetPlayer.Name].BreastsScale = localData.BreastsScale
+        PlayerData[targetPlayer.Name].ButtsScale = localData.ButtsScale
+        
+        if targetPlayer.Character then
+            Function.CharacterExecute(targetPlayer.Character, targetPlayer.Name)
+        end
+    end
+end
+
+--------------------------------------------------
+-- TARGET SELECTION (MOBILE UI)
+--------------------------------------------------
+
+local playerListGui = Instance.new("ScreenGui")
+playerListGui.Name = "PlayerListGui"
+playerListGui.ResetOnSpawn = false
+playerListGui.IgnoreGuiInset = true
+playerListGui.DisplayOrder = 30
+playerListGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+playerListGui.Enabled = false
+playerListGui.Parent = PlayerGui
+
+local listFrame = Instance.new("Frame")
+listFrame.Size = UDim2.fromOffset(300, 400)
+listFrame.Position = UDim2.new(0.5, -150, 0.5, -200)
+listFrame.BackgroundColor3 = COLORS.Background
+listFrame.BorderSizePixel = 0
+listFrame.Parent = playerListGui
+
+addCorner(listFrame, 16)
+addStroke(listFrame, COLORS.Accent, 2, 0.15)
+
+local listTitle = Instance.new("TextLabel")
+listTitle.Size = UDim2.new(1, -40, 0, 40)
+listTitle.Position = UDim2.fromOffset(20, 0)
+listTitle.BackgroundTransparency = 1
+listTitle.Text = "SELECT PLAYER"
+listTitle.TextColor3 = COLORS.White
+listTitle.TextSize = 16
+listTitle.Font = Enum.Font.GothamBold
+listTitle.TextXAlignment = Enum.TextXAlignment.Left
+listTitle.Parent = listFrame
+
+local listClose = Instance.new("TextButton")
+listClose.Size = UDim2.fromOffset(32, 32)
+listClose.Position = UDim2.new(1, -40, 0, 4)
+listClose.BackgroundColor3 = Color3.fromRGB(160, 55, 65)
+listClose.Text = "×"
+listClose.TextColor3 = COLORS.White
+listClose.TextSize = 23
+listClose.Font = Enum.Font.GothamBold
+listClose.BorderSizePixel = 0
+listClose.Parent = listFrame
+addCorner(listClose, 10)
+
+local scrollingFrame = Instance.new("ScrollingFrame")
+scrollingFrame.Size = UDim2.new(1, -20, 1, -60)
+scrollingFrame.Position = UDim2.fromOffset(10, 50)
+scrollingFrame.BackgroundTransparency = 1
+scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+scrollingFrame.ScrollBarThickness = 6
+scrollingFrame.ScrollBarImageColor3 = COLORS.Accent
+scrollingFrame.Parent = listFrame
+
+local listLayout = Instance.new("UIListLayout")
+listLayout.Padding = UDim.new(0, 8)
+listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+listLayout.Parent = scrollingFrame
+
+makeDraggable(listFrame, listTitle)
+
+local function updatePlayerList()
+    for _, child in ipairs(scrollingFrame:GetChildren()) do
+        if child:IsA("GuiObject") then child:Destroy() end
+    end
+    
+    local localData = PlayerData[Player.Name]
+    
+    for _, targetPlayer in ipairs(Players:GetPlayers()) do
+        local item = Instance.new("Frame")
+        item.Size = UDim2.new(1, 0, 0, 50)
+        item.BackgroundColor3 = COLORS.Button
+        item.BorderSizePixel = 0
+        item.Parent = scrollingFrame
+        addCorner(item, 8)
+        
+        local btn = Instance.new("TextButton")
+        btn.Size = UDim2.new(1, 0, 1, 0)
+        btn.BackgroundTransparency = 1
+        btn.Text = ""
+        btn.Parent = item
+        
+        local thumb = Instance.new("ImageLabel")
+        thumb.Size = UDim2.fromOffset(36, 36)
+        thumb.Position = UDim2.fromOffset(7, 7)
+        thumb.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+        thumb.BorderSizePixel = 0
+        thumb.Parent = item
+        addCorner(thumb, 18)
+        
+        task.spawn(function()
+            local success, thumbUrl = pcall(function()
+                return Players:GetUserThumbnailAsync(targetPlayer.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size48x48)
+            end)
+            if success then thumb.Image = thumbUrl end
+        end)
+        
+        local nameLabel = Instance.new("TextLabel")
+        nameLabel.Size = UDim2.new(1, -60, 1, 0)
+        nameLabel.Position = UDim2.fromOffset(50, 0)
+        nameLabel.BackgroundTransparency = 1
+        nameLabel.Text = targetPlayer.Name
+        nameLabel.TextColor3 = COLORS.White
+        nameLabel.TextSize = 14
+        nameLabel.Font = Enum.Font.GothamBold
+        nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+        nameLabel.Parent = item
+        
+        btn.Activated:Connect(function()
+            -- Apply local player's settings to target before morphing
+            Function.PlayerDataAdd(targetPlayer.Name)
+            PlayerData[targetPlayer.Name].UVToggle = localData.UVToggle
+            PlayerData[targetPlayer.Name].BreastsScale = localData.BreastsScale
+            PlayerData[targetPlayer.Name].ButtsScale = localData.ButtsScale
+            
+            if targetPlayer.Character then
+                Function.CharacterExecute(targetPlayer.Character, targetPlayer.Name)
+            end
+            
+            playerListGui.Enabled = false -- Close GUI on accept
+        end)
+    end
+    
+    task.defer(function()
+        scrollingFrame.CanvasSize = UDim2.fromOffset(0, listLayout.AbsoluteContentSize.Y + 16)
+    end)
+end
+
+listClose.Activated:Connect(function()
+    playerListGui.Enabled = false
+end)
+
+local function startTargetSelection()
+    updatePlayerList()
+    playerListGui.Enabled = true
+end
+
+--------------------------------------------------
+-- KEYBOARD CONTROLS
+--------------------------------------------------
+
+UIS.InputBegan:Connect(function(input, processed)
+    if processed then
+        return
+    end
+
+    if input.KeyCode == Enum.KeyCode.C then
+        toggleUV()
+
+    elseif input.KeyCode == Enum.KeyCode.RightBracket then
+        increaseScale()
+
+    elseif input.KeyCode == Enum.KeyCode.LeftBracket then
+        decreaseScale()
+
+    elseif input.KeyCode == Enum.KeyCode.B then
+        morphEveryone()
+
+    elseif input.KeyCode == Enum.KeyCode.Equals then
+        startTargetSelection()
+    end
+end)
+
+--------------------------------------------------
+-- MOBILE MENU
+--------------------------------------------------
+
+local oldGui = PlayerGui:FindFirstChild("ClemonMobileMenu")
+if oldGui then
+    oldGui:Destroy()
+end
+
+local mobileGui = Instance.new("ScreenGui")
+mobileGui.Name = "ClemonMobileMenu"
+mobileGui.ResetOnSpawn = false
+mobileGui.IgnoreGuiInset = true
+mobileGui.DisplayOrder = 20
+mobileGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+mobileGui.Parent = PlayerGui
 
 local toggle = Instance.new("TextButton")
 toggle.Name = "MenuToggle"
@@ -2977,10 +3043,6 @@ addStroke(toggle, COLORS.Accent, 2)
 
 makeDraggable(toggle)
 
---------------------------------------------------
--- MAIN PANEL
---------------------------------------------------
-
 local panel = Instance.new("Frame")
 panel.Name = "MobilePanel"
 panel.Size = UDim2.fromOffset(265, 350)
@@ -2994,10 +3056,6 @@ panel.Parent = mobileGui
 addCorner(panel, 16)
 addStroke(panel, COLORS.Accent, 2, 0.15)
 
---------------------------------------------------
--- HEADER
---------------------------------------------------
-
 local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, -45, 0, 48)
 title.Position = UDim2.fromOffset(12, 0)
@@ -3009,10 +3067,6 @@ title.Font = Enum.Font.GothamBold
 title.TextXAlignment = Enum.TextXAlignment.Left
 title.ZIndex = 51
 title.Parent = panel
-
---------------------------------------------------
--- CLOSE BUTTON
---------------------------------------------------
 
 local close = Instance.new("TextButton")
 close.Size = UDim2.fromOffset(32, 32)
@@ -3032,10 +3086,6 @@ close.Activated:Connect(function()
     panel.Visible = false
 end)
 
---------------------------------------------------
--- HEADER DIVIDER
---------------------------------------------------
-
 local divider = Instance.new("Frame")
 divider.Size = UDim2.new(1, -20, 0, 1)
 divider.Position = UDim2.fromOffset(10, 48)
@@ -3043,10 +3093,6 @@ divider.BackgroundColor3 = COLORS.Header
 divider.BorderSizePixel = 0
 divider.ZIndex = 51
 divider.Parent = panel
-
---------------------------------------------------
--- BUTTON CONTAINER
---------------------------------------------------
 
 local buttonList = Instance.new("Frame")
 buttonList.Size = UDim2.new(1, -20, 1, -65)
@@ -3059,10 +3105,6 @@ local layout = Instance.new("UIListLayout")
 layout.Padding = UDim.new(0, 7)
 layout.SortOrder = Enum.SortOrder.LayoutOrder
 layout.Parent = buttonList
-
---------------------------------------------------
--- BUTTON CREATOR
---------------------------------------------------
 
 local function addButton(label, callback)
     local button = Instance.new("TextButton")
@@ -3090,38 +3132,17 @@ local function addButton(label, callback)
     return button
 end
 
---------------------------------------------------
--- UV BUTTON
---------------------------------------------------
-
 uvButton = addButton("UV EFFECT: ON", toggleUV)
-
---------------------------------------------------
--- OTHER CONTROLS
---------------------------------------------------
-
 addButton("+  Increase Scale", increaseScale)
 addButton("−  Decrease Scale", decreaseScale)
 addButton("Morph Everyone", morphEveryone)
 addButton("Select Player to Morph", startTargetSelection)
 
---------------------------------------------------
--- SHOW / HIDE PANEL
---------------------------------------------------
-
 toggle.Activated:Connect(function()
     panel.Visible = not panel.Visible
 end)
 
---------------------------------------------------
--- MAKE PANEL DRAGGABLE
---------------------------------------------------
-
 makeDraggable(panel, title)
-
---------------------------------------------------
--- INITIAL UV STATE
---------------------------------------------------
 
 task.spawn(function()
     local character = Player.Character or Player.CharacterAdded:Wait()
@@ -3137,84 +3158,50 @@ task.spawn(function()
     end
 end)
 
---------------------------------------------------
--- COMPLETE
---------------------------------------------------
-
 print("Unavatar mobile menu loaded.")
 print("UV will be enabled automatically.")
 print("Default Roblox joystick and jump controls are untouched.")
 
 
-	game:GetService("UserInputService").InputBegan:Connect(function(input,gpe)
-		if not gpe then
-			if input.KeyCode == Enum.KeyCode.C then
-				PlayerData[Player.Name].UVToggle = not PlayerData[Player.Name].UVToggle
-				Function.CharacterExecute(Player.Character, Player.Name)
-				warn("Toggled UV")
-			end
-			if input.KeyCode == Enum.KeyCode.RightBracket then
-				PlayerData[Player.Name].BreastsScale = PlayerData[Player.Name].BreastsScale+ 0.1
-				warn("Breasts set to "..	PlayerData[Player.Name].BreastsScale)
-				PlayerData[Player.Name].ButtsScale = PlayerData[Player.Name].ButtsScale+ 0.1
-				warn("Butts set to "..	PlayerData[Player.Name].ButtsScale)
-				Function.CharacterExecute(Player.Character, Player.Name)
-			end
-			if input.KeyCode == Enum.KeyCode.LeftBracket then
-				PlayerData[Player.Name].BreastsScale = PlayerData[Player.Name].BreastsScale- 0.1
-				warn("Breasts set to "..	PlayerData[Player.Name].BreastsScale)
-				PlayerData[Player.Name].ButtsScale = PlayerData[Player.Name].ButtsScale- 0.1
-				warn("Butts set to "..	PlayerData[Player.Name].ButtsScale)
-				Function.CharacterExecute(Player.Character, Player.Name)
-			end
-			if input.KeyCode == Enum.KeyCode.B then
-				for i,v in pairs(Players:GetPlayers()) do
-					Function.CharacterExecute(v.Character,v.Name)
-				end
-			end
-			if input.KeyCode == Enum.KeyCode.Equals then
-				local playerMouse = Player:GetMouse()
-				local highlight = Instance.new("Highlight")
-				local lastModel = nil 
-
-				local function updateHighlight()
-					local target = playerMouse.Target
-					local model = target and target:FindFirstAncestorOfClass("Model")
-					if model ~= lastModel then
-						lastModel = model
-						highlight.Parent = nil 
-						if model and model:FindFirstChildOfClass("Humanoid") then
-							highlight.Parent = model
-						end
-					end
-				end
-
-				local updateConn = RunService.RenderStepped:Connect(updateHighlight)
-				local clickConn = nil
-				clickConn = playerMouse.Button1Down:Connect(function()
-					local selectedCharacter = highlight.Parent 
-					if selectedCharacter then
-						Function.CharacterExecute(selectedCharacter, selectedCharacter.Name)
-					end
-					updateConn:Disconnect() 
-					clickConn:Disconnect()
-					highlight:Destroy() 
-				end)
-			end
-
-
+game:GetService("UserInputService").InputBegan:Connect(function(input,gpe)
+	if not gpe then
+		if input.KeyCode == Enum.KeyCode.C then
+			PlayerData[Player.Name].UVToggle = not PlayerData[Player.Name].UVToggle
+			Function.CharacterExecute(Player.Character, Player.Name)
+			warn("Toggled UV")
 		end
-	end)
-
-	local TextChatService = game:GetService("TextChatService")
-	TextChatService.MessageReceived:Connect(function(TextChatMessage)
-		local Player = TextChatMessage.TextSource
-		local Command = TextChatMessage.Text
-		Command = string.split(Command, " ")
-		if Command[1] == "/execute" then
-			Function.CharacterExecute(workspace:FindFirstChild(Command[2]),Command[2])
+		if input.KeyCode == Enum.KeyCode.RightBracket then
+			PlayerData[Player.Name].BreastsScale = PlayerData[Player.Name].BreastsScale+ 0.1
+			warn("Breasts set to "..	PlayerData[Player.Name].BreastsScale)
+			PlayerData[Player.Name].ButtsScale = PlayerData[Player.Name].ButtsScale+ 0.1
+			warn("Butts set to "..	PlayerData[Player.Name].ButtsScale)
+			Function.CharacterExecute(Player.Character, Player.Name)
 		end
-	end)
+		if input.KeyCode == Enum.KeyCode.LeftBracket then
+			PlayerData[Player.Name].BreastsScale = PlayerData[Player.Name].BreastsScale- 0.1
+			warn("Breasts set to "..	PlayerData[Player.Name].BreastsScale)
+			PlayerData[Player.Name].ButtsScale = PlayerData[Player.Name].ButtsScale- 0.1
+			warn("Butts set to "..	PlayerData[Player.Name].ButtsScale)
+			Function.CharacterExecute(Player.Character, Player.Name)
+		end
+		if input.KeyCode == Enum.KeyCode.B then
+			morphEveryone()
+		end
+		if input.KeyCode == Enum.KeyCode.Equals then
+			startTargetSelection()
+		end
+	end
+end)
+
+local TextChatService = game:GetService("TextChatService")
+TextChatService.MessageReceived:Connect(function(TextChatMessage)
+	local Player = TextChatMessage.TextSource
+	local Command = TextChatMessage.Text
+	Command = string.split(Command, " ")
+	if Command[1] == "/execute" then
+		Function.CharacterExecute(workspace:FindFirstChild(Command[2]),Command[2])
+	end
+end)
 
 end
 
