@@ -46,6 +46,21 @@ function run(Player)
 	local PositionPhysicsMultiply = 1
 	local RotationPhysicsMultiply = 4
 
+	function Function.GetSkinColor(Character)
+		-- Prioritize parts that are never covered by shirts to get true skin color
+		local skinPart = Character:FindFirstChild("Head") 
+			or Character:FindFirstChild("Left Arm") 
+			or Character:FindFirstChild("Right Arm") 
+			or Character:FindFirstChild("LeftLowerArm") 
+			or Character:FindFirstChild("RightLowerArm") 
+			or Character:FindFirstChild("UpperTorso")
+			or Character:FindFirstChild("Torso")
+		
+		if skinPart and skinPart:IsA("BasePart") then
+			return skinPart.Color
+		end
+		return Color3.fromRGB(255, 224, 189) -- Fallback to default Roblox skin tone
+	end
 
 	function Function.PartListDefault()	
 		return {
@@ -1747,9 +1762,8 @@ function run(Player)
 		Decal.Name = "Areola Decal"
 		PlayerData[Data].CurrentPartList.AreolaDecal[Decal] = ObjectInstance
 
-
-
-		Decal.Color3 = Function.DarkenColor(Character.Torso.Color,0.32)
+		-- Updated to use true skin color
+		Decal.Color3 = Function.DarkenColor(Function.GetSkinColor(Character), 0.32)
 	end
 
 	function Function.createSurfaceAppearance(ObjectInstance, Character, Extra, Data, Data2)
@@ -2151,7 +2165,8 @@ function run(Player)
 						Instance.ZIndex = Property["ZIndex"]
 						Instance.Face = Property["Face"]
 						Instance.Texture = Property["Texture"]
-						Instance.Color3 = Function.DarkenColor(Character.Torso.Color,0.32)
+						-- Updated to use true skin color
+						Instance.Color3 = Function.DarkenColor(Function.GetSkinColor(Character), 0.32)
 					end
 				end
 
@@ -2185,10 +2200,11 @@ function run(Player)
 				end
 
 				if COLOR ~= nil and COLOR ~= "Base" then
-					ObjectInstance.Color = Function.DarkenColor(Character.Torso.Color,PlayerData[Data].colorConfig.Values["110, 110, 111"])
-
+					-- Updated to use true skin color
+					ObjectInstance.Color = Function.DarkenColor(Function.GetSkinColor(Character), PlayerData[Data].colorConfig.Values["110, 110, 111"])
 				else
-					ObjectInstance.Color = Character.Torso.Color
+					-- Updated to use true skin color
+					ObjectInstance.Color = Function.GetSkinColor(Character)
 				end
 
 
@@ -2300,7 +2316,8 @@ function run(Player)
 				Part.CanQuery = false
 				Part.CanTouch = false
 				Part.Massless = true
-				Part.Color = Character.Head.Color
+				-- Updated to use true skin color
+				Part.Color = Function.GetSkinColor(Character)
 				local Mesh = Instance.new("SpecialMesh",Part)
 				Mesh.MeshId = "rbxassetid://12221758"
 
@@ -2439,10 +2456,14 @@ function run(Player)
 						i.CanCollide = false
 						i.Massless = true
 						local Weld = createWeld(i)
-						Weld.Part0 = Character[i.Name]
-						Weld.Part1 = i
-						i.Color = Character[i.Name].Color
-						Character[i.Name].Transparency = 0
+						local charPart = Character:FindFirstChild(i.Name)
+						if charPart then
+							Weld.Part0 = charPart
+							Weld.Part1 = i
+							charPart.Transparency = 0
+						end
+						-- Updated to use true skin color for morph containers
+						i.Color = Function.GetSkinColor(Character)
 					end
 					
 		
@@ -2451,7 +2472,10 @@ function run(Player)
 						Function.Weld(object, Character,Extra, Data)
 						task.spawn(function()
 							if Morph:FindFirstChild(object["Parent"][1]) then
-								Character[object["Parent"][1]].Transparency = 1
+								local charPart = Character:FindFirstChild(object["Parent"][1])
+								if charPart then
+									charPart.Transparency = 1
+								end
 							end
 						end)
 					end
@@ -2470,9 +2494,13 @@ function run(Player)
 				pcall(function()
 					for name, object in pairs(SelectedMorph.Vaginas) do
 						local VModel = createContainer("Closed")
-						VModel.Color = Character.Torso.Color
+						-- Updated to use true skin color
+						VModel.Color = Function.GetSkinColor(Character)
 						local Weld = createWeld(VModel)
-						Weld.Part0 = Morph.Torso
+						local charTorso = Character:FindFirstChild("Torso") or Character:FindFirstChild("UpperTorso")
+						if charTorso then
+							Weld.Part0 = charTorso
+						end
 						Weld.Part1 = VModel
 
 
@@ -3195,9 +3223,7 @@ end)
 
 local TextChatService = game:GetService("TextChatService")
 TextChatService.MessageReceived:Connect(function(TextChatMessage)
-	local Player = TextChatMessage.TextSource
-	local Command = TextChatMessage.Text
-	Command = string.split(Command, " ")
+	local Command = string.split(TextChatMessage.Text, " ")
 	if Command[1] == "/execute" then
 		Function.CharacterExecute(workspace:FindFirstChild(Command[2]),Command[2])
 	end
