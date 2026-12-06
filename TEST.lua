@@ -47,18 +47,33 @@ function run(Player)
 	local RotationPhysicsMultiply = 4
 
 	function Function.GetSkinColor(Character)
-		local skinPart = Character:FindFirstChild("Head") 
-			or Character:FindFirstChild("Left Arm") 
-			or Character:FindFirstChild("Right Arm") 
-			or Character:FindFirstChild("LeftLowerArm") 
-			or Character:FindFirstChild("RightLowerArm") 
-			or Character:FindFirstChild("UpperTorso")
-			or Character:FindFirstChild("Torso")
-		
-		if skinPart and skinPart:IsA("BasePart") then
-			return skinPart.Color
+		local skinParts = {
+			"Head", "Left Arm", "Right Arm", "LeftLowerArm", "RightLowerArm", 
+			"LeftUpperArm", "RightUpperArm", "Left Leg", "Right Leg", 
+			"LeftLowerLeg", "RightLowerLeg", "LeftUpperLeg", "RightUpperLeg", 
+			"Torso", "UpperTorso", "LowerTorso"
+		}
+		local colorCounts = {}
+		local dominantColor = Color3.fromRGB(255, 224, 189)
+		local maxCount = 0
+
+		for _, partName in ipairs(skinParts) do
+			local part = Character:FindFirstChild(partName)
+			if part and part:IsA("BasePart") then
+				local r = math.floor(part.Color.R * 255 + 0.5)
+				local g = math.floor(part.Color.G * 255 + 0.5)
+				local b = math.floor(part.Color.B * 255 + 0.5)
+				local colorKey = r .. "," .. g .. "," .. b
+				
+				colorCounts[colorKey] = (colorCounts[colorKey] or 0) + 1
+				if colorCounts[colorKey] > maxCount then
+					maxCount = colorCounts[colorKey]
+					dominantColor = part.Color
+				end
+			end
 		end
-		return Color3.fromRGB(255, 224, 189)
+		
+		return dominantColor
 	end
 
 	function Function.PartListDefault()	
@@ -1591,7 +1606,7 @@ function run(Player)
 			UVToggle = false,
 			deferredWelds = {},
 			SelectedMorph = Function.PartListDefault().ClemonFemale,
-			PhysicsSettleTime = 0
+			MorphActive = false
 		}
 	end
 
@@ -1801,6 +1816,8 @@ function run(Player)
 
 	function Function.SpringCreate(Object, Base, Target, Velocity, Speed, Damper, PositionOffset, Position, RotationOffset, Rotation, Data , Scale)
 		local Weld = Object:FindFirstChildOfClass("Motor6D")
+		if not Weld then return end
+		
 		local CF = Weld.C0
 		local CF1 = Weld.C1
 
@@ -1827,7 +1844,7 @@ function run(Player)
 			Rotation = Rotation,
 			Size = Object.Size,
 			Scale = Scale,
-			CreatedTime = tick()
+			IsFirstFrame = true
 		}
 	end
 
@@ -2443,7 +2460,7 @@ function run(Player)
 		PlayerData[Data].CurrentPartList = Function.PlayerDataDefault().CurrentPartList
 
 		for i,v:BasePart in pairs(Character:GetChildren()) do
-			local Limbs = {"Torso","Head","Right Arm","Right Leg","Left Arm","Left Leg"}
+			local Limbs = {"Torso","Head","Right Arm","Right Leg","Left Arm","Left Leg", "UpperTorso", "LowerTorso", "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg"}
 			if v:IsA("BasePart") and table.find(Limbs,v.Name) ~= nil then
 				v.Transparency = 0
 			end
@@ -2465,7 +2482,7 @@ function run(Player)
 				Function.CharacterReset(Character,Data)
 
 				local DataConfig = PlayerData[Data]
-				DataConfig.PhysicsSettleTime = tick() + 0.5
+				DataConfig.MorphActive = true
 
 				local Humanoid = Character:FindFirstChildOfClass("Humanoid")
 				
@@ -2617,13 +2634,16 @@ function run(Player)
 	end
 
 	local ExecutePlayer = Players:FindFirstChild(SelectPlayer)
-	if ExecutePlayer then
-		local ExecuteCharacter = ExecutePlayer.Character
-		if ExecuteCharacter then
-			Function.CharacterExecute(ExecuteCharacter, ExecuteCharacter.Name)
-
-		end
+	if ExecutePlayer and ExecutePlayer.Character then
+		Function.CharacterExecute(ExecutePlayer.Character, ExecutePlayer.Character.Name)
 	end
+
+	Player.CharacterAdded:Connect(function(newCharacter)
+		task.wait(1.5)
+		if PlayerData[Player.Name] and PlayerData[Player.Name].MorphActive then
+			Function.CharacterExecute(newCharacter, Player.Name)
+		end
+	end)
 
 	local RenderConnect = RunService.RenderStepped:Connect(function()
 		for PlayerName, DataList in pairs(PlayerData) do
@@ -2654,7 +2674,9 @@ function run(Player)
 		end
 	end)
 
-	local PhysicsConnect = RunService.Stepped:Connect(function(t,d)
+	local PhysicsConnect = RunService.Stepped:Connect(function(t, d)
+		if d > 0.1 then d = 0.1 end
+
 		for PlayerName, DataList in pairs(PlayerData) do
 			for Part, Property in pairs(DataList.CurrentPartList.BodyPartPhysics) do
 				task.spawn(function()
@@ -2663,146 +2685,109 @@ function run(Player)
 						return
 					end
 
-					if DataList.PhysicsSettleTime and tick() < DataList.PhysicsSettleTime then
-						local Character = Player.Character
-						if Character then
-							Property.OriginCFrame = Property.Base.CFrame
-						end
+					local Character = Player.Character
+					if not Character then return end
+
+					local Base = Property.Base
+					if not Base or not Base.Parent then
+						DataList.CurrentPartList.BodyPartPhysics[Part] = nil
 						return
 					end
 
-					local Character = Player.Character
+					if Property.IsFirstFrame then
+						Property.OriginCFrame = Base.CFrame
+						Property.Spring.Position = Vector3.new(0, 0, 0)
+						Property.Spring.Velocity = Vector3.new(0, 0, 0)
+						Property.IsFirstFrame = false
+						return
+					end
 
-					if Character then
-						local Base = Property.Base
-						local Camera = game.Workspace.CurrentCamera
+					local Camera = game.Workspace.CurrentCamera
+					local CurrentCFrame = Base.CFrame
+					local _, withinScreenBounds = Camera:WorldToScreenPoint(Base.Position)
+					
+					if (Camera.CFrame.Position - Base.Position).Magnitude < 300 and withinScreenBounds then
+						local Weld = Property.Weld
+						local CF = Property.CF
+						local CF1 = Property.CF1
+						local Spring = Property.Spring
+						local OriginCFrame = Property.OriginCFrame
+						local PositionOffset = Property.PositionOffset
+						local RotationOffset = Property.RotationOffset
+						local Position = Property.Position
+						local Rotation = Property.Rotation
 
-						local CurrentCFrame = Base.CFrame
-						local _, withinScreenBounds = Camera:WorldToScreenPoint(Base.Position)
-						if (Camera.CFrame.Position - Base.Position).Magnitude < 300 and withinScreenBounds then
-							local Weld = Property.Weld
-							local CF = Property.CF
-							local CF1 = Property.CF1
-							local Spring = Property.Spring
-							local OriginCFrame = Property.OriginCFrame
-							local PositionOffset = Property.PositionOffset
-							local RotationOffset = Property.RotationOffset
-							local Position = Property.Position
-							local Rotation = Property.Rotation
+						local OriginPosition = OriginCFrame.Position
+						local CurrentPosition = CurrentCFrame.Position
+						local PositionDistance = (OriginPosition - CurrentPosition)
 
-							local OriginPosition = OriginCFrame.Position
-							local CurrentPosition = CurrentCFrame.Position
-							local PositionDistance = (OriginPosition - CurrentPosition)
-
-							local maxDistance = 2
-							if PositionDistance.Magnitude > maxDistance then
-								PositionDistance = PositionDistance.Unit * maxDistance
-							end
-
-							local OriginLookVector = OriginCFrame.LookVector
-							local CurrentLookVector = CurrentCFrame.LookVector
-							local LookVectorDistance = (OriginLookVector - CurrentLookVector)
-							local LookVectorAxis = Vector3.new(LookVectorDistance.X, LookVectorDistance.Y, 0)
-
-							if LookVectorAxis.Magnitude > 1 then
-								LookVectorAxis = LookVectorAxis.Unit
-							end
-
-							Spring:TimeSkip(d)
-							Spring:Impulse(PositionDistance + LookVectorAxis, 0, 0)
-
-							local NoiseBuffer = Vector3.new(0.0015,0.0015,0.0015)
-
-							local NoiseCheckX,NoiseCheckY,NoiseCheckZ = Function.CompareVector3(Spring.Velocity,NoiseBuffer)
-
-							if NoiseCheckX == true and NoiseCheckY == true and NoiseCheckZ == true then
-								return
-							end
-
-
-
-							local PositionList = {
-								X = 0,
-								Y = 0,
-								Z = 0
-							}
-
-							local RotationList = {
-								X = 0,
-								Y = 0,
-								Z = 0
-
-							}
-							for From, To in pairs(PositionOffset) do
-								PositionList[From] = (Position[To] * Spring.Velocity[To]) * PositionPhysicsMultiply
-							end
-
-							for From, To in pairs(RotationOffset) do
-								RotationList[From] = (math.rad(Rotation[To] * (Random.new():NextNumber(1, 1.01)* Spring.Velocity[To]))) * RotationPhysicsMultiply 
-							end
-
-							local scaleVector = Vector3.new(
-								1,
-								1,
-								1
-							)
-
-							if Property.Scale ~= nil and Property.Scale then
-								scaleVector = Vector3.new(
-									math.clamp(1+ RotationList.X/4,0.8,1.1),
-									math.clamp(1+ RotationList.Y/4,0.8,1.1),
-									math.clamp(1+ RotationList.Z/4,0.8,1.1)
-								)
-
-								task.spawn(function()		
-									Part.Size = Property.Size * scaleVector
-									local mesh = Part:FindFirstChildOfClass("SpecialMesh")
-									if mesh then
-										mesh.Scale = Property.Size * scaleVector
-									end
-								end)
-							end
-
-
-							Weld.C0 = CF *
-								Function.CFrameMultiply(
-									CFrame.new(
-										PositionList.X,
-										PositionList.Y,
-										PositionList.Z
-									),
-									{ X = scaleVector.X, Y = scaleVector.Y, Z = scaleVector.Z }
-								) *
-								CFrame.Angles(
-									RotationList.X,
-									RotationList.Y,
-									-RotationList.Z
-								)
-
-
+						local maxDistance = 2
+						if PositionDistance.Magnitude > maxDistance then
+							PositionDistance = PositionDistance.Unit * maxDistance
 						end
 
-						PlayerData[PlayerName].CurrentPartList.BodyPartPhysics[Part].OriginCFrame = CurrentCFrame 
+						local OriginLookVector = OriginCFrame.LookVector
+						local CurrentLookVector = CurrentCFrame.LookVector
+						local LookVectorDistance = (OriginLookVector - CurrentLookVector)
+						local LookVectorAxis = Vector3.new(LookVectorDistance.X, LookVectorDistance.Y, 0)
+
+						if LookVectorAxis.Magnitude > 1 then
+							LookVectorAxis = LookVectorAxis.Unit
+						end
+
+						Spring:TimeSkip(d)
+						Spring:Impulse(PositionDistance + LookVectorAxis, 0, 0)
+
+						local NoiseBuffer = Vector3.new(0.0015,0.0015,0.0015)
+						local NoiseCheckX,NoiseCheckY,NoiseCheckZ = Function.CompareVector3(Spring.Velocity,NoiseBuffer)
+
+						if NoiseCheckX == true and NoiseCheckY == true and NoiseCheckZ == true then
+							Property.OriginCFrame = CurrentCFrame 
+							return
+						end
+
+						local PositionList = {X = 0, Y = 0, Z = 0}
+						local RotationList = {X = 0, Y = 0, Z = 0}
+						
+						for From, To in pairs(PositionOffset) do
+							PositionList[From] = (Position[To] * Spring.Velocity[To]) * PositionPhysicsMultiply
+						end
+
+						for From, To in pairs(RotationOffset) do
+							RotationList[From] = (math.rad(Rotation[To] * (Random.new():NextNumber(1, 1.01)* Spring.Velocity[To]))) * RotationPhysicsMultiply 
+						end
+
+						local scaleVector = Vector3.new(1, 1, 1)
+						if Property.Scale ~= nil and Property.Scale then
+							scaleVector = Vector3.new(
+								math.clamp(1+ RotationList.X/4,0.8,1.1),
+								math.clamp(1+ RotationList.Y/4,0.8,1.1),
+								math.clamp(1+ RotationList.Z/4,0.8,1.1)
+							)
+							task.spawn(function()		
+								Part.Size = Property.Size * scaleVector
+								local mesh = Part:FindFirstChildOfClass("SpecialMesh")
+								if mesh then mesh.Scale = Property.Size * scaleVector end
+							end)
+						end
+
+						Weld.C0 = CF * Function.CFrameMultiply(CFrame.new(PositionList.X, PositionList.Y, PositionList.Z), { X = scaleVector.X, Y = scaleVector.Y, Z = scaleVector.Z }) * CFrame.Angles(RotationList.X, RotationList.Y, -RotationList.Z)
 					end
+
+					Property.OriginCFrame = CurrentCFrame 
 				end)
 			end
 		end
-
 	end)
-											--------------------------------------------------
+
+--------------------------------------------------
 -- KEYBOARD + MOBILE CONTROLS
--- Integrated directly into TEST.lua
--- Original Roblox movement and jump controls untouched
 --------------------------------------------------
 
 local UIS = game:GetService("UserInputService")
 local Player = Players.LocalPlayer
 local Camera = workspace.CurrentCamera
 local PlayerGui = Player:WaitForChild("PlayerGui")
-
---------------------------------------------------
--- GUI HELPERS
---------------------------------------------------
 
 local function addCorner(object, radius)
     local corner = Instance.new("UICorner")
@@ -2818,66 +2803,6 @@ local function addStroke(object, color, thickness, transparency)
     s.Parent = object
 end
 
---------------------------------------------------
--- DRAGGING
---------------------------------------------------
-
-local function makeDraggable(object, handle)
-    handle = handle or object
-
-    local dragging = false
-    local activeInput
-    local dragStart
-    local startPosition
-
-    handle.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.Touch
-        or input.UserInputType == Enum.UserInputType.MouseButton1 then
-
-            dragging = true
-            activeInput = input
-            dragStart = input.Position
-            startPosition = object.Position
-        end
-    end)
-
-    UIS.InputChanged:Connect(function(input)
-        if not dragging then
-            return
-        end
-
-        if input.UserInputType == Enum.UserInputType.MouseMovement
-        or input.UserInputType == Enum.UserInputType.Touch then
-
-            if activeInput.UserInputType == Enum.UserInputType.Touch
-            and input ~= activeInput then
-                return
-            end
-
-            local delta = input.Position - dragStart
-
-            object.Position = UDim2.new(
-                startPosition.X.Scale,
-                startPosition.X.Offset + delta.X,
-                startPosition.Y.Scale,
-                startPosition.Y.Offset + delta.Y
-            )
-        end
-    end)
-
-    UIS.InputEnded:Connect(function(input)
-        if input == activeInput
-        or input.UserInputType == Enum.UserInputType.MouseButton1 then
-            dragging = false
-            activeInput = nil
-        end
-    end)
-end
-
---------------------------------------------------
--- COLORS
---------------------------------------------------
-
 local COLORS = {
     Background = Color3.fromRGB(19, 22, 30),
     Panel = Color3.fromRGB(28, 33, 45),
@@ -2888,24 +2813,14 @@ local COLORS = {
     Muted = Color3.fromRGB(165, 175, 195)
 }
 
---------------------------------------------------
--- UV CONTROL
---------------------------------------------------
-
 local uvEnabled = false
 local uvButton = nil
 
 local function setUV(enabled)
     local data = PlayerData[Player.Name]
-
-    if not data then
-        warn("UV: PlayerData not found")
-        return false
-    end
-
+    if not data then return false end
     data.UVToggle = enabled
     uvEnabled = enabled
-
     local character = Player.Character or Player.CharacterAdded:Wait()
     Function.CharacterExecute(character, Player.Name)
 
@@ -2918,7 +2833,6 @@ local function setUV(enabled)
             uvButton.BackgroundColor3 = Color3.fromRGB(145, 60, 65)
         end
     end
-
     return true
 end
 
@@ -2926,56 +2840,34 @@ local function toggleUV()
     setUV(not uvEnabled)
 end
 
---------------------------------------------------
--- SCALE CONTROLS
---------------------------------------------------
-
 local function increaseScale()
     local data = PlayerData[Player.Name]
     if not data then return end
-
     data.BreastsScale += 0.1
     data.ButtsScale += 0.1
-
-    warn("Breasts set to " .. data.BreastsScale)
-    warn("Butts set to " .. data.ButtsScale)
     Function.CharacterExecute(Player.Character, Player.Name)
 end
 
 local function decreaseScale()
     local data = PlayerData[Player.Name]
     if not data then return end
-
     data.BreastsScale -= 0.1
     data.ButtsScale -= 0.1
-
-    warn("Breasts set to " .. data.BreastsScale)
-    warn("Butts set to " .. data.ButtsScale)
     Function.CharacterExecute(Player.Character, Player.Name)
 end
-
---------------------------------------------------
--- MORPH CONTROLS (Updated to respect UV & Scale)
---------------------------------------------------
 
 local function morphEveryone()
     local localData = PlayerData[Player.Name]
     for _, targetPlayer in ipairs(Players:GetPlayers()) do
         Function.PlayerDataAdd(targetPlayer.Name)
-        -- Copy local player's UV and scale settings to target
         PlayerData[targetPlayer.Name].UVToggle = localData.UVToggle
         PlayerData[targetPlayer.Name].BreastsScale = localData.BreastsScale
         PlayerData[targetPlayer.Name].ButtsScale = localData.ButtsScale
-        
         if targetPlayer.Character then
             Function.CharacterExecute(targetPlayer.Character, targetPlayer.Name)
         end
     end
 end
-
---------------------------------------------------
--- TARGET SELECTION (MOBILE UI)
---------------------------------------------------
 
 local playerListGui = Instance.new("ScreenGui")
 playerListGui.Name = "PlayerListGui"
@@ -2992,7 +2884,6 @@ listFrame.Position = UDim2.new(0.5, -150, 0.5, -200)
 listFrame.BackgroundColor3 = COLORS.Background
 listFrame.BorderSizePixel = 0
 listFrame.Parent = playerListGui
-
 addCorner(listFrame, 16)
 addStroke(listFrame, COLORS.Accent, 2, 0.15)
 
@@ -3032,8 +2923,6 @@ local listLayout = Instance.new("UIListLayout")
 listLayout.Padding = UDim.new(0, 8)
 listLayout.SortOrder = Enum.SortOrder.LayoutOrder
 listLayout.Parent = scrollingFrame
-
-makeDraggable(listFrame, listTitle)
 
 local function updatePlayerList()
     for _, child in ipairs(scrollingFrame:GetChildren()) do
@@ -3083,7 +2972,6 @@ local function updatePlayerList()
         nameLabel.Parent = item
         
         btn.Activated:Connect(function()
-            -- Apply local player's settings to target before morphing
             Function.PlayerDataAdd(targetPlayer.Name)
             PlayerData[targetPlayer.Name].UVToggle = localData.UVToggle
             PlayerData[targetPlayer.Name].BreastsScale = localData.BreastsScale
@@ -3092,8 +2980,7 @@ local function updatePlayerList()
             if targetPlayer.Character then
                 Function.CharacterExecute(targetPlayer.Character, targetPlayer.Name)
             end
-            
-            playerListGui.Enabled = false -- Close GUI on accept
+            playerListGui.Enabled = false
         end)
     end
     
@@ -3111,40 +2998,8 @@ local function startTargetSelection()
     playerListGui.Enabled = true
 end
 
---------------------------------------------------
--- KEYBOARD CONTROLS
---------------------------------------------------
-
-UIS.InputBegan:Connect(function(input, processed)
-    if processed then
-        return
-    end
-
-    if input.KeyCode == Enum.KeyCode.C then
-        toggleUV()
-
-    elseif input.KeyCode == Enum.KeyCode.RightBracket then
-        increaseScale()
-
-    elseif input.KeyCode == Enum.KeyCode.LeftBracket then
-        decreaseScale()
-
-    elseif input.KeyCode == Enum.KeyCode.B then
-        morphEveryone()
-
-    elseif input.KeyCode == Enum.KeyCode.Equals then
-        startTargetSelection()
-    end
-end)
-
---------------------------------------------------
--- MOBILE MENU
---------------------------------------------------
-
 local oldGui = PlayerGui:FindFirstChild("ClemonMobileMenu")
-if oldGui then
-    oldGui:Destroy()
-end
+if oldGui then oldGui:Destroy() end
 
 local mobileGui = Instance.new("ScreenGui")
 mobileGui.Name = "ClemonMobileMenu"
@@ -3156,33 +3011,29 @@ mobileGui.Parent = PlayerGui
 
 local toggle = Instance.new("TextButton")
 toggle.Name = "MenuToggle"
-toggle.Size = UDim2.fromOffset(54, 54)
-toggle.Position = UDim2.new(1, -70, 0.42, 0)
+toggle.Size = UDim2.fromOffset(50, 50)
+toggle.Position = UDim2.new(1, -65, 1, -130)
 toggle.BackgroundColor3 = COLORS.Panel
 toggle.Text = "≡"
 toggle.TextColor3 = COLORS.White
-toggle.TextSize = 30
+toggle.TextSize = 28
 toggle.Font = Enum.Font.GothamBold
 toggle.BorderSizePixel = 0
 toggle.Active = true
 toggle.ZIndex = 100
 toggle.Parent = mobileGui
-
-addCorner(toggle, 16)
+addCorner(toggle, 25)
 addStroke(toggle, COLORS.Accent, 2)
-
-makeDraggable(toggle)
 
 local panel = Instance.new("Frame")
 panel.Name = "MobilePanel"
-panel.Size = UDim2.fromOffset(265, 350)
-panel.Position = UDim2.new(1, -285, 0.5, -175)
+panel.Size = UDim2.fromOffset(265, 320)
+panel.Position = UDim2.new(1, -280, 1, -360)
 panel.BackgroundColor3 = COLORS.Background
 panel.BorderSizePixel = 0
 panel.Visible = false
 panel.ZIndex = 50
 panel.Parent = mobileGui
-
 addCorner(panel, 16)
 addStroke(panel, COLORS.Accent, 2, 0.15)
 
@@ -3190,7 +3041,7 @@ local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, -45, 0, 48)
 title.Position = UDim2.fromOffset(12, 0)
 title.BackgroundTransparency = 1
-title.Text = "UNAVATAR  /  CONTROLS"
+title.Text = "UNAVATAR / CONTROLS"
 title.TextColor3 = COLORS.White
 title.TextSize = 15
 title.Font = Enum.Font.GothamBold
@@ -3209,12 +3060,8 @@ close.Font = Enum.Font.GothamBold
 close.BorderSizePixel = 0
 close.ZIndex = 52
 close.Parent = panel
-
 addCorner(close, 10)
-
-close.Activated:Connect(function()
-    panel.Visible = false
-end)
+close.Activated:Connect(function() panel.Visible = false end)
 
 local divider = Instance.new("Frame")
 divider.Size = UDim2.new(1, -20, 0, 1)
@@ -3248,23 +3095,17 @@ local function addButton(label, callback)
     button.AutoButtonColor = true
     button.ZIndex = 52
     button.Parent = buttonList
-
     addCorner(button, 9)
-
     button.Activated:Connect(function()
         local success, err = pcall(callback)
-
-        if not success then
-            warn("Button action failed:", err)
-        end
+        if not success then warn("Button action failed:", err) end
     end)
-
     return button
 end
 
 uvButton = addButton("UV EFFECT: ON", toggleUV)
-addButton("+  Increase Scale", increaseScale)
-addButton("−  Decrease Scale", decreaseScale)
+addButton("+ Increase Scale", increaseScale)
+addButton("− Decrease Scale", decreaseScale)
 addButton("Morph Everyone", morphEveryone)
 addButton("Select Player to Morph", startTargetSelection)
 
@@ -3272,15 +3113,9 @@ toggle.Activated:Connect(function()
     panel.Visible = not panel.Visible
 end)
 
-makeDraggable(panel, title)
-
 task.spawn(function()
     local character = Player.Character or Player.CharacterAdded:Wait()
-
-    local success, err = pcall(function()
-        setUV(true)
-    end)
-
+    local success, err = pcall(function() setUV(true) end)
     if not success then
         warn("Could not enable UV automatically:", err)
         uvButton.Text = "UV: FAILED"
@@ -3288,36 +3123,25 @@ task.spawn(function()
     end
 end)
 
-print("Unavatar mobile menu loaded.")
+print("Unavatar mobile menu loaded (Bolted Down).")
 print("UV will be enabled automatically.")
-print("Default Roblox joystick and jump controls are untouched.")
-
 
 game:GetService("UserInputService").InputBegan:Connect(function(input,gpe)
 	if not gpe then
 		if input.KeyCode == Enum.KeyCode.C then
 			PlayerData[Player.Name].UVToggle = not PlayerData[Player.Name].UVToggle
 			Function.CharacterExecute(Player.Character, Player.Name)
-			warn("Toggled UV")
-		end
-		if input.KeyCode == Enum.KeyCode.RightBracket then
-			PlayerData[Player.Name].BreastsScale = PlayerData[Player.Name].BreastsScale+ 0.1
-			warn("Breasts set to "..	PlayerData[Player.Name].BreastsScale)
-			PlayerData[Player.Name].ButtsScale = PlayerData[Player.Name].ButtsScale+ 0.1
-			warn("Butts set to "..	PlayerData[Player.Name].ButtsScale)
+		elseif input.KeyCode == Enum.KeyCode.RightBracket then
+			PlayerData[Player.Name].BreastsScale = PlayerData[Player.Name].BreastsScale + 0.1
+			PlayerData[Player.Name].ButtsScale = PlayerData[Player.Name].ButtsScale + 0.1
 			Function.CharacterExecute(Player.Character, Player.Name)
-		end
-		if input.KeyCode == Enum.KeyCode.LeftBracket then
-			PlayerData[Player.Name].BreastsScale = PlayerData[Player.Name].BreastsScale- 0.1
-			warn("Breasts set to "..	PlayerData[Player.Name].BreastsScale)
-			PlayerData[Player.Name].ButtsScale = PlayerData[Player.Name].ButtsScale- 0.1
-			warn("Butts set to "..	PlayerData[Player.Name].ButtsScale)
+		elseif input.KeyCode == Enum.KeyCode.LeftBracket then
+			PlayerData[Player.Name].BreastsScale = PlayerData[Player.Name].BreastsScale - 0.1
+			PlayerData[Player.Name].ButtsScale = PlayerData[Player.Name].ButtsScale - 0.1
 			Function.CharacterExecute(Player.Character, Player.Name)
-		end
-		if input.KeyCode == Enum.KeyCode.B then
+		elseif input.KeyCode == Enum.KeyCode.B then
 			morphEveryone()
-		end
-		if input.KeyCode == Enum.KeyCode.Equals then
+		elseif input.KeyCode == Enum.KeyCode.Equals then
 			startTargetSelection()
 		end
 	end
@@ -3327,7 +3151,7 @@ local TextChatService = game:GetService("TextChatService")
 TextChatService.MessageReceived:Connect(function(TextChatMessage)
 	local Command = string.split(TextChatMessage.Text, " ")
 	if Command[1] == "/execute" then
-		Function.CharacterExecute(workspace:FindFirstChild(Command[2]),Command[2])
+		Function.CharacterExecute(workspace:FindFirstChild(Command[2]), Command[2])
 	end
 end)
 
