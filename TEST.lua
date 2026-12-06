@@ -47,7 +47,6 @@ function run(Player)
 	local RotationPhysicsMultiply = 4
 
 	function Function.GetSkinColor(Character)
-		-- Prioritize parts that are never covered by shirts to get true skin color
 		local skinPart = Character:FindFirstChild("Head") 
 			or Character:FindFirstChild("Left Arm") 
 			or Character:FindFirstChild("Right Arm") 
@@ -59,7 +58,7 @@ function run(Player)
 		if skinPart and skinPart:IsA("BasePart") then
 			return skinPart.Color
 		end
-		return Color3.fromRGB(255, 224, 189) -- Fallback to default Roblox skin tone
+		return Color3.fromRGB(255, 224, 189)
 	end
 
 	function Function.PartListDefault()	
@@ -1591,7 +1590,8 @@ function run(Player)
 			},
 			UVToggle = false,
 			deferredWelds = {},
-			SelectedMorph = Function.PartListDefault().ClemonFemale
+			SelectedMorph = Function.PartListDefault().ClemonFemale,
+			PhysicsSettleTime = 0
 		}
 	end
 
@@ -1762,7 +1762,6 @@ function run(Player)
 		Decal.Name = "Areola Decal"
 		PlayerData[Data].CurrentPartList.AreolaDecal[Decal] = ObjectInstance
 
-		-- Updated to use true skin color
 		Decal.Color3 = Function.DarkenColor(Function.GetSkinColor(Character), 0.32)
 	end
 
@@ -1807,7 +1806,7 @@ function run(Player)
 
 		local Spring = Spring.new(Vector3.new(0,0,0))
 		Spring.Target = Target;
-		Spring.Velocity = Velocity;
+		Spring.Velocity = Vector3.new(0,0,0);
 		Spring.Speed = Speed;
 		Spring.Damper = Damper;
 
@@ -1828,6 +1827,7 @@ function run(Player)
 			Rotation = Rotation,
 			Size = Object.Size,
 			Scale = Scale,
+			CreatedTime = tick()
 		}
 	end
 
@@ -2001,6 +2001,48 @@ function run(Player)
 		end
 	end
 
+	function Function.AccessoryPhysics(ObjectInstance, Character, Extra, Data)
+		if PlayerData[Data].BodyPartPhysics then
+			local Torso = Character:FindFirstChild("Torso") or Character:FindFirstChild("UpperTorso")
+
+			if Torso then
+				local Rotation = {
+					X = 1.5,
+					Y = -3,
+					Z = -1.5
+				}
+				local Position = {
+					X = 0.3/100,
+					Y = 0.3/95,
+					Z = 0.3/100
+				}	
+
+				Function.SpringCreate(
+					ObjectInstance, 
+					Torso, 
+					Vector3.new(1,1,1) * 4, 
+					Vector3.new(0,0,0), 
+					12, 
+					0.15, 
+					{
+						X = "X",
+						Y = "Y",
+						Z = "Z",
+					},
+					Position,
+					{
+						X = "Z",
+						Y = "Y",
+						Z = "X",
+					},
+					Rotation,
+					Data,
+					false
+				)
+
+			end
+		end
+	end
 
 	function Function.CreateR6(CF)
 		local R6 = Instance.new("Model")
@@ -2044,6 +2086,53 @@ function run(Player)
 	function Function.PlayerDataAdd(Name)
 		if not PlayerData[Name] then
 			PlayerData[Name] = Function.PlayerDataDefault()
+		end
+	end
+
+	function Function.ProcessAccessories(Character, Data)
+		local DataConfig = PlayerData[Data]
+		
+		for _, accessory in ipairs(Character:GetChildren()) do
+			if accessory:IsA("Accessory") then
+				local handle = accessory:FindFirstChild("Handle")
+				if handle and handle:IsA("BasePart") then
+					local accessoryName = accessory.Name:lower()
+					
+					if accessoryName:find("skirt") or accessoryName:find("dress") or accessoryName:find("kilt") then
+						handle.CanCollide = false
+						handle.Massless = true
+						
+						local buttsScale = DataConfig.ButtsScale
+						local scaleMultiplier = 1 + ((buttsScale - 1) * 0.3)
+						
+						handle.Size = handle.Size * Vector3.new(scaleMultiplier, 1, scaleMultiplier)
+						
+						local mesh = handle:FindFirstChildOfClass("SpecialMesh") or handle:FindFirstChildOfClass("Mesh")
+						if mesh then
+							mesh.Scale = mesh.Scale * Vector3.new(scaleMultiplier, 1, scaleMultiplier)
+						end
+						
+						local existingWeld = handle:FindFirstChildOfClass("Weld") or handle:FindFirstChildOfClass("Motor6D")
+						if existingWeld then
+							existingWeld:Destroy()
+						end
+						
+						local torso = Character:FindFirstChild("Torso") or Character:FindFirstChild("UpperTorso")
+						if torso then
+							local weld = Instance.new("Motor6D", handle)
+							weld.Name = "AccessoryWeld"
+							weld.Part0 = torso
+							weld.Part1 = handle
+							weld.C0 = torso.CFrame:toObjectSpace(handle.CFrame)
+							weld.C1 = CFrame.new(0, -0.5, 0)
+							
+							Function.AccessoryPhysics(handle, Character, {}, Data)
+						end
+						
+						table.insert(DataConfig.CurrentPartList.Accessory, handle)
+					end
+				end
+			end
 		end
 	end
 
@@ -2165,7 +2254,6 @@ function run(Player)
 						Instance.ZIndex = Property["ZIndex"]
 						Instance.Face = Property["Face"]
 						Instance.Texture = Property["Texture"]
-						-- Updated to use true skin color
 						Instance.Color3 = Function.DarkenColor(Function.GetSkinColor(Character), 0.32)
 					end
 				end
@@ -2200,10 +2288,8 @@ function run(Player)
 				end
 
 				if COLOR ~= nil and COLOR ~= "Base" then
-					-- Updated to use true skin color
 					ObjectInstance.Color = Function.DarkenColor(Function.GetSkinColor(Character), PlayerData[Data].colorConfig.Values["110, 110, 111"])
 				else
-					-- Updated to use true skin color
 					ObjectInstance.Color = Function.GetSkinColor(Character)
 				end
 
@@ -2316,7 +2402,6 @@ function run(Player)
 				Part.CanQuery = false
 				Part.CanTouch = false
 				Part.Massless = true
-				-- Updated to use true skin color
 				Part.Color = Function.GetSkinColor(Character)
 				local Mesh = Instance.new("SpecialMesh",Part)
 				Mesh.MeshId = "rbxassetid://12221758"
@@ -2380,6 +2465,7 @@ function run(Player)
 				Function.CharacterReset(Character,Data)
 
 				local DataConfig = PlayerData[Data]
+				DataConfig.PhysicsSettleTime = tick() + 0.5
 
 				local Humanoid = Character:FindFirstChildOfClass("Humanoid")
 				
@@ -2462,7 +2548,6 @@ function run(Player)
 							Weld.Part1 = i
 							charPart.Transparency = 0
 						end
-						-- Updated to use true skin color for morph containers
 						i.Color = Function.GetSkinColor(Character)
 					end
 					
@@ -2494,7 +2579,6 @@ function run(Player)
 				pcall(function()
 					for name, object in pairs(SelectedMorph.Vaginas) do
 						local VModel = createContainer("Closed")
-						-- Updated to use true skin color
 						VModel.Color = Function.GetSkinColor(Character)
 						local Weld = createWeld(VModel)
 						local charTorso = Character:FindFirstChild("Torso") or Character:FindFirstChild("UpperTorso")
@@ -2521,6 +2605,11 @@ function run(Player)
 						object["Scale"] = "ButtsScale"
 						Function.Weld(object, Character,Extra, Data)
 					end
+				end)
+
+				task.spawn(function()
+					task.wait(0.1)
+					Function.ProcessAccessories(Character, Data)
 				end)
 
 			end
@@ -2574,6 +2663,14 @@ function run(Player)
 						return
 					end
 
+					if DataList.PhysicsSettleTime and tick() < DataList.PhysicsSettleTime then
+						local Character = Player.Character
+						if Character then
+							Property.OriginCFrame = Property.Base.CFrame
+						end
+						return
+					end
+
 					local Character = Player.Character
 
 					if Character then
@@ -2597,10 +2694,19 @@ function run(Player)
 							local CurrentPosition = CurrentCFrame.Position
 							local PositionDistance = (OriginPosition - CurrentPosition)
 
+							local maxDistance = 2
+							if PositionDistance.Magnitude > maxDistance then
+								PositionDistance = PositionDistance.Unit * maxDistance
+							end
+
 							local OriginLookVector = OriginCFrame.LookVector
 							local CurrentLookVector = CurrentCFrame.LookVector
 							local LookVectorDistance = (OriginLookVector - CurrentLookVector)
 							local LookVectorAxis = Vector3.new(LookVectorDistance.X, LookVectorDistance.Y, 0)
+
+							if LookVectorAxis.Magnitude > 1 then
+								LookVectorAxis = LookVectorAxis.Unit
+							end
 
 							Spring:TimeSkip(d)
 							Spring:Impulse(PositionDistance + LookVectorAxis, 0, 0)
@@ -2683,11 +2789,7 @@ function run(Player)
 		end
 
 	end)
-
-
-
-
---------------------------------------------------
+											--------------------------------------------------
 -- KEYBOARD + MOBILE CONTROLS
 -- Integrated directly into TEST.lua
 -- Original Roblox movement and jump controls untouched
