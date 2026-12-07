@@ -1,259 +1,81 @@
--- Advanced Neko Script V.2 - Pixel Art UI + Fixed Nude Button
+-- Advanced Neko Script V.2 - Real Fix (patched RoClothes + native-style circular UI)
 local url = "https://gist.githubusercontent.com/bakeman333/1af0112e4f65d2514d145a5929f141a5/raw/233542546ce7a912d74a259f176d3d02771e397a/gistfile1.txt"
+local ROC_URL = "https://gist.githubusercontent.com/bakeman333/bbd47d17d375471e55968c278725eabd/raw/3c97ab7a926405a18c4a00beef3b562a670680ce/gistfile1.txt"
 
-print("[Neko Loader] Fetching original script...")
-local source = game:HttpGet(url)
+print("[Neko] Fetching RoClothes and patching getfenv/Spring crash...")
+local rc = game:HttpGet(ROC_URL)
+-- 1) make getfenv nil-safe (Delta returns nil -> was crashing the load)
+rc = rc:gsub("local origEnv = getfenv.-\n", "local origEnv = (getfenv and getfenv(ls)) or _G\n")
+rc = rc:gsub("getfenv%(ls%)%.script = name", "origEnv.script = name")
+rc = rc:gsub("getfenv%(ls%)%.require = function%(input%)", "origEnv.require = function(input)")
+-- 2) wrap the Spring require in pcall so a blocked Quenty fetch can't kill the morph
+rc = rc:gsub("Spring = requireStuff.-\n", 'local _sp = {pcall(requireStuff,"https://raw.githubusercontent.com/Quenty/NevermoreEngine/refs/heads/main/src/spring/src/Shared/Spring.lua","Spring")}; Spring = _sp[1] and _sp[2]\n')
+-- 3) inject a no-op Spring fallback so physics loop never errors
+rc = rc:gsub("local SelectPlayer = Player%.Name", 'if type(Spring)~="table" or not Spring.TimeSkip then Spring={TimeSkip=function() end,Impulse=function() end,Velocity=Vector3.zero,Position=Vector3.zero} end\n\tlocal SelectPlayer = Player.Name')
+_G.PatchedRoClothes = rc
 
--- 1. Replace the original UI with our perfect Pixel Art UI
-local startMarker = "local function createUI()"
-local endMarker = "createUI()\nchatfunc(\"nya! Im here!~\")"
-
-local s = source:find(startMarker, 1, true)
-local e = source:find(endMarker, 1, true)
-
-if s and e then
-    local newUI = [[
-local function createUI()
-    local old = PlayerGui:FindFirstChild("NekoPixelUI")
-    if old then old:Destroy() end
-
-    local screen = Instance.new("ScreenGui")
-    screen.Name = "NekoPixelUI"
-    screen.ResetOnSpawn = false
-    screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    screen.Parent = PlayerGui
-
-    local container = Instance.new("Frame")
-    container.Name = "Container"
-    container.BackgroundTransparency = 1
-    container.BorderSizePixel = 0
-    container.Parent = screen
-
+-- 4) restyle the EXISTING buttons (keeps all original callbacks -> nude/attack/etc actually fire)
+_G.restyleNekoUI = function()
+    local Players = game:GetService("Players")
+    local pg = Players.LocalPlayer:FindFirstChild("PlayerGui")
+    local gui = pg and pg:FindFirstChild("NekoMobileUI")
+    local panel = gui and gui:FindFirstChild("Panel")
+    local grid = panel and panel:FindFirstChildOfClass("Frame")
+    if not grid then return end
+    grid.Parent = gui
+    local showBtn = gui:FindFirstChild("ShowUI"); if showBtn then showBtn:Destroy() end
+    if panel then panel:Destroy() end
+    local lay = grid:FindFirstChildOfClass("UIGridLayout"); if lay then lay:Destroy() end
+    grid.BackgroundTransparency = 1; grid.BorderSizePixel = 0
     local UIS = game:GetService("UserInputService")
+    grid.Size = UDim2.new(0, 210, 0, 210)
     if UIS.TouchEnabled then
-        container.Size = UDim2.new(0, 260, 0, 260)
-        container.Position = UDim2.new(1, -290, 1, -280)
+        grid.Position = UDim2.new(1, -245, 1, -245)        -- mobile: left of jump button
     else
-        container.Size = UDim2.new(0, 260, 0, 260)
-        container.Position = UDim2.new(1, -290, 0, 50)
+        grid.Position = UDim2.new(1, -245, 0, 40)          -- PC: top-right, free-floating
     end
-
-    local TweenService = game:GetService("TweenService")
-
-    local function makeBtn(text, icon, x, y, color, callback)
-        local btn = Instance.new("TextButton")
-        btn.Name = text
-        btn.Size = UDim2.new(0, 75, 0, 75)
-        btn.Position = UDim2.new(0, x, 0, y)
-        btn.BackgroundColor3 = Color3.fromRGB(15, 15, 25)
-        btn.BackgroundTransparency = 0.1
-        btn.Text = ""
-        btn.AutoButtonColor = true
-        btn.Parent = container
-
-        local btnCorner = Instance.new("UICorner")
-        btnCorner.CornerRadius = UDim.new(0, 12)
-        btnCorner.Parent = btn
-
-        local btnStroke = Instance.new("UIStroke")
-        btnStroke.Color = color
-        btnStroke.Thickness = 3
-        btnStroke.Transparency = 0.2
-        btnStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-        btnStroke.Parent = btn
-
-        local gradient = Instance.new("UIGradient")
-        gradient.Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, color),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(10, 10, 15))
-        })
-        gradient.Rotation = 45
-        gradient.Parent = btn
-
-        local iconLabel = Instance.new("TextLabel")
-        iconLabel.Size = UDim2.new(0, 50, 0, 50)
-        iconLabel.Position = UDim2.new(0.5, -25, 0.5, -25)
-        iconLabel.BackgroundTransparency = 1
-        iconLabel.Text = icon
-        iconLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-        iconLabel.Font = Enum.Font.Code
-        iconLabel.TextSize = 36
-        iconLabel.TextStrokeTransparency = 0.6
-        iconLabel.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
-        iconLabel.Parent = btn
-
-        TweenService:Create(btn, TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
-            BackgroundTransparency = 0.3
-        }):Play()
-
-        btn.MouseButton1Down:Connect(function()
-            btn.BackgroundTransparency = 0
-            btnStroke.Thickness = 5
-            iconLabel:TweenSize(UDim2.new(0, 55, 0, 55), Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.1, true)
-        end)
-        btn.MouseButton1Up:Connect(function()
-            btn.BackgroundTransparency = 0.1
-            btnStroke.Thickness = 3
-            iconLabel:TweenSize(UDim2.new(0, 50, 0, 50), Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.1, true)
-        end)
-
-        btn.MouseButton1Click:Connect(function()
-            if callback then pcall(callback) end
-        end)
-        return btn
-    end
-
-    local atkBtn = makeBtn("ATK", "⚔️", 10, 10, Color3.fromRGB(255, 100, 150), nil)
-    atkBtn.MouseButton1Down:Connect(function()
-        HoldAttack = true
-        coroutine.wrap(function()
-            while HoldAttack do
-                if not attack and not laying then pcall(function() ClickCombo() end) end
-                Swait(3)
+    local cfg = {
+        ["ATTACK"]   = {icon="⚔", c=Color3.fromRGB(255,90,140),  x=10,  y=10},
+        ["CLAWS"]    = {icon="🐾", c=Color3.fromRGB(190,90,255),  x=80,  y=10},
+        ["LAY"]      = {icon="🛏", c=Color3.fromRGB(90,160,255),   x=150, y=10},
+        ["NAKED"]    = {icon="🌸", c=Color3.fromRGB(255,150,180), x=10,  y=80},
+        ["TAUNT"]    = {icon="😺", c=Color3.fromRGB(255,190,90),  x=80,  y=80},
+        ["MUSIC"]    = {icon="♪",  c=Color3.fromRGB(90,210,170),  x=150, y=80},
+        ["NEXT SONG"]= {icon="⏭", c=Color3.fromRGB(160,110,255), x=80,  y=150},
+    }
+    for _, btn in ipairs(grid:GetChildren()) do
+        if btn:IsA("TextButton") and cfg[btn.Name] then
+            local k = cfg[btn.Name]
+            btn.Size = UDim2.new(0,62,0,62)
+            btn.Position = UDim2.new(0,k.x,0,k.y)
+            btn.BackgroundColor3 = Color3.fromRGB(18,18,26)
+            btn.BackgroundTransparency = 0.2
+            btn.Text = k.icon
+            btn.TextColor3 = Color3.fromRGB(255,255,255)
+            btn.Font = Enum.Font.Code
+            btn.TextSize = 30
+            btn.TextScaled = false
+            btn.AutoButtonColor = true
+            for _, d in ipairs(btn:GetChildren()) do
+                if d:IsA("UICorner") or d:IsA("UIStroke") or d:IsA("UIGradient") then d:Destroy() end
             end
-        end)()
-    end)
-    atkBtn.MouseButton1Up:Connect(function() HoldAttack = false end)
-    atkBtn.InputEnded:Connect(function() HoldAttack = false end)
-
-    local clawsBtn = makeBtn("CLAWS", "🐾", 95, 10, Color3.fromRGB(200, 100, 255), function()
-        if attack or laying then return end
-        if not agresive then
-            agresive = true
-            for _, c in ipairs(allClaws) do c.Transparency = 0 end
-            pcall(function() so(3051417649, RightArm, 1.5, 0.8) end)
-            pcall(function() so(3051417649, LeftArm, 1.5, 0.8) end)
-            pcall(function() chatfunc("im feeling mean~") end)
-            clawsBtn:FindFirstChildOfClass("TextLabel").TextColor3 = Color3.fromRGB(255, 50, 100)
-        else
-            agresive = false
-            for _, c in ipairs(allClaws) do c.Transparency = 1 end
-            pcall(function() so(3051417791, RightArm, 1.5, 0.8) end)
-            pcall(function() so(3051417791, LeftArm, 1.5, 0.8) end)
-            pcall(function() chatfunc("i should calm down...") end)
-            clawsBtn:FindFirstChildOfClass("TextLabel").TextColor3 = Color3.fromRGB(200, 100, 255)
+            local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1,0); c.Parent = btn
+            local st = Instance.new("UIStroke"); st.Color = k.c; st.Thickness = 3; st.Transparency = 0.25; st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; st.Parent = btn
+            local g = Instance.new("UIGradient"); g.Rotation = 90
+            g.Color = ColorSequence.new({ColorSequenceKeypoint.new(0,k.c), ColorSequenceKeypoint.new(1,Color3.fromRGB(12,12,18))})
+            g.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0,0.7), NumberSequenceKeypoint.new(1,0.2)})
+            g.Parent = btn
         end
-    end)
-
-    local layBtn = makeBtn("LAY", "🛏️", 180, 10, Color3.fromRGB(100, 180, 255), function()
-        if attack and not laying then return end
-        if laying then
-            laying = false
-            layBtn:FindFirstChildOfClass("TextLabel").TextColor3 = Color3.fromRGB(100, 180, 255)
-        else
-            laying = true
-            layBtn:FindFirstChildOfClass("TextLabel").TextColor3 = Color3.fromRGB(100, 255, 150)
-        end
-    end)
-
-    local nakedBtn = makeBtn("NUDE", "🌸", 10, 95, Color3.fromRGB(255, 150, 180), function()
-        if isNaked then
-            pcall(function() stopRoClothes() end)
-            pcall(function() restoreOurClothes() end)
-            isNaked = false
-            nakedBtn:FindFirstChildOfClass("TextLabel").TextColor3 = Color3.fromRGB(255, 150, 180)
-            pcall(function() chatfunc("Clothes on") end)
-        else
-            pcall(function() startRoClothes() end)
-            isNaked = true
-            nakedBtn:FindFirstChildOfClass("TextLabel").TextColor3 = Color3.fromRGB(100, 255, 150)
-        end
-    end)
-
-    makeBtn("TAUNT", "😊", 95, 95, Color3.fromRGB(255, 200, 100), function()
-        if attack or laying then return end
-        attack = true
-        pcall(function() SetTween(RJW, {C0 = RootCF * angles(0, 0, math.rad(30))}, "Back", "Out", 0.3) end)
-        pcall(function() SetTween(NeckW, {C0 = NeckCF * angles(0, 0, math.rad(-30))}, "Back", "Out", 0.3) end)
-        pcall(function() SetTween(RW, {C0 = CFrame.new(1.3, 0.5, 0) * angles(math.rad(120), 0, math.rad(-40))}, "Back", "Out", 0.3) end)
-        pcall(function() SetTween(LW, {C0 = CFrame.new(-1.5, 0.5, 0)}, "Back", "Out", 0.3) end)
-        pcall(function() SetTween(RH, {C0 = CFrame.new(0.5, -1, 0)}, "Back", "Out", 0.3) end)
-        pcall(function() SetTween(LH, {C0 = CFrame.new(-0.5, -1, 0)}, "Back", "Out", 0.3) end)
-        Swait(9)
-        pcall(function() chatfunc("hehe!~ ^w^") end)
-        pcall(function() so(3051419970, Character, 4, 0.9) end)
-        wait(1.2)
-        attack = false
-    end)
-
-    local musicBtn = makeBtn("MUSIC", "♪", 180, 95, Color3.fromRGB(100, 220, 180), function()
-        playsong = not playsong
-        if playsong then
-            pcall(function() s2:Play() end)
-            musicBtn:FindFirstChildOfClass("TextLabel").TextColor3 = Color3.fromRGB(100, 255, 150)
-        else
-            pcall(function() s2:Stop() end)
-            musicBtn:FindFirstChildOfClass("TextLabel").TextColor3 = Color3.fromRGB(100, 220, 180)
-        end
-    end)
-
-    makeBtn("NEXT", "⏭", 95, 180, Color3.fromRGB(180, 120, 255), function()
-        CurId = CurId % 5 + 1
-        pcall(function() chatfunc("Song " .. CurId) end)
-        local songs = {
-            "rbxassetid://1837351880", "rbxassetid://1846688830", "rbxassetid://1836393895", 
-            "rbxassetid://1837351880", "rbxassetid://1846688830"
-        }
-        lastid = songs[CurId]
-        s2.SoundId = lastid
-        s2.TimePosition = 0
-        if playsong then pcall(function() s2:Play() end) end
-    end)
-
-    return screen
+    end
 end
 
-createUI()
-chatfunc("nya! Im here!~")
-]]
-    source = source:sub(1, s - 1) .. newUI .. source:sub(e + #endMarker)
-    print("[Neko Loader] UI replaced.")
-end
+print("[Neko] Fetching main script...")
+local source = game:HttpGet(url)
+-- point the nude loader at our patched code
+source = source:gsub("loadstring%(game:HttpGet%(ROC_URL%)%)%(%%)", "loadstring(_G.PatchedRoClothes)()")
+-- restyle right after the original UI builds (callbacks preserved)
+source = source:gsub("createUI%(%)\nchatfunc", "createUI()\nif _G.restyleNekoUI then pcall(_G.restyleNekoUI) end\nchatfunc")
 
--- 2. FIX THE NUDE BUTTON: Wrap the RoClothes loadstring in task.spawn so it doesn't timeout/crash
-local oldPcall = [[local ok, err = pcall(function()
-			loadstring(game:HttpGet(ROC_URL))()
-		end)
-		if not ok then
-			warn("[Neko] RoClothes failed:", err)
-			chatfunc("RoClothes failed – check console")
-			restoreOurClothes()
-			isNaked = false
-		else
-			chatfunc("i feel so exposed!~")
-		end]]
-
-local newPcall = [[task.spawn(function()
-			local ok, err = pcall(function()
-				local code = game:HttpGet(ROC_URL)
-				local func = loadstring(code)
-				if func then func() else error("Loadstring returned nil") end
-			end)
-			if not ok then
-				warn("[Neko] RoClothes failed:", err)
-				chatfunc("RoClothes failed – check console")
-				task.wait(1)
-				restoreOurClothes()
-				isNaked = false
-			else
-				chatfunc("i feel so exposed!~")
-			end
-		end)]]
-
-source = source:gsub(oldPcall:gsub("(%W)", "%%%1"), newPcall)
--- Fallback replacement if exact whitespace doesn't match
-if not source:find("task.spawn(function()") then
-    source = source:gsub("loadstring%(game:HttpGet%(ROC_URL%)%)%(%)", "task.spawn(function() local func = loadstring(game:HttpGet(ROC_URL)) if func then func() end end)")
-end
-
--- 3. Execute the patched script
-print("[Neko Loader] Executing script...")
-local success, err = pcall(function()
-    loadstring(source)()
-end)
-
-if success then
-    print("[Neko Loader] Loaded perfectly! Nude button is now fixed and will load asynchronously.")
-else
-    warn("[Neko Loader] Error: " .. tostring(err))
-end
+print("[Neko] Executing...")
+local ok, err = pcall(function() loadstring(source)() end)
+print(ok and "[Neko] Done. Nude now loads patched RoClothes; buttons are native circular." or ("[Neko] ERR: "..tostring(err)))
