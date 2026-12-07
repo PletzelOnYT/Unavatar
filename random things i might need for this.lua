@@ -1,205 +1,156 @@
--- Advanced Neko Script V.2 - Bulletproof 2-Column UI (Closure Injection)
+-- Advanced Neko V.2 — Keep original logic, restyle existing buttons (re-parent preserves callbacks)
 local url = "https://gist.githubusercontent.com/bakeman333/1af0112e4f65d2514d145a5929f141a5/raw/233542546ce7a912d74a259f176d3d02771e397a/gistfile1.txt"
 
-print("[Neko Loader] Fetching original script...")
+print("[Neko] Fetching ORIGINAL script (untouched)...")
 local source = game:HttpGet(url)
 
--- Our custom 2-column circular UI function. 
--- Because this replaces the original createUI(), it automatically has access to all local variables (attack, laying, s2, etc.)
-local newUI = [[
-local function createUI()
-    local old = PlayerGui:FindFirstChild("NekoMobileUI")
-    if old then old:Destroy() end
+-- Clean up leftovers from previous broken attempts
+local player = game.Players.LocalPlayer
+local pg = player:WaitForChild("PlayerGui", 10) or player
+for _, n in ipairs({"NekoMobileUI","NekoPerfectUI","NekoGridUI","RoClothesModUI","ClemonMorphUI"}) do
+    if pg:FindFirstChild(n) then pg[n]:Destroy() end
+end
 
-    local screen = Instance.new("ScreenGui")
-    screen.Name = "NekoMobileUI"
-    screen.ResetOnSpawn = false
-    screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    screen.Parent = PlayerGui
+print("[Neko] Running original script so ALL callbacks stay intact...")
+local ok, err = pcall(function() loadstring(source)() end)
+if not ok then warn("[Neko] Original script error: "..tostring(err)) end
 
-    -- 2-Column Grid Container (Positioned left of jump button)
-    local container = Instance.new("Frame")
-    container.Name = "GridContainer"
-    container.Size = UDim2.new(0, 130, 0, 200)
-    container.Position = UDim2.new(1, -220, 1, -220)
-    container.BackgroundTransparency = 1
-    container.Parent = screen
-
-    local function makeBtn(text, icon, x, y, color, callback, hasFlowers)
-        local btn = Instance.new("TextButton")
-        btn.Name = text
-        btn.Size = UDim2.new(0, 60, 0, 60)
-        btn.Position = UDim2.new(0, x, 0, y)
-        btn.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-        btn.BackgroundTransparency = 0.3
-        btn.Text = icon .. "\n" .. text
-        btn.TextColor3 = color
-        btn.Font = Enum.Font.GothamBold
-        btn.TextSize = 11
-        btn.AutoButtonColor = true
-        btn.Parent = container
-
-        local corner = Instance.new("UICorner")
-        corner.CornerRadius = UDim.new(1, 0)
-        corner.Parent = btn
-
-        local stroke = Instance.new("UIStroke")
-        stroke.Color = Color3.fromRGB(255, 255, 255)
-        stroke.Thickness = 2
-        stroke.Transparency = 0.4
-        stroke.Parent = btn
-
-        -- Flower decoration for NUDE button
-        if hasFlowers then
-            local flowerFrame = Instance.new("Frame")
-            flowerFrame.Size = UDim2.new(1, 0, 0.25, 0)
-            flowerFrame.Position = UDim2.new(0, 0, 0, 0)
-            flowerFrame.BackgroundTransparency = 1
-            flowerFrame.ClipsDescendants = true
-            flowerFrame.Parent = btn
-
-            for i = 1, 4 do
-                local vine = Instance.new("Frame")
-                vine.Size = UDim2.new(0, 2, 0.6, 0)
-                vine.Position = UDim2.new((i-1)*0.25 + 0.1, 0, 0, 0)
-                vine.BackgroundColor3 = Color3.fromRGB(100, 180, 100)
-                vine.BorderSizePixel = 0
-                vine.Parent = flowerFrame
-
-                local flower = Instance.new("TextLabel")
-                flower.Size = UDim2.new(0, 12, 0, 12)
-                flower.Position = UDim2.new((i-1)*0.25 + 0.1, -6, 0.5, -6)
-                flower.BackgroundTransparency = 1
-                flower.Text = "🌸"
-                flower.TextColor3 = Color3.fromRGB(255, 180, 200)
-                flower.TextSize = 12
-                flower.Font = Enum.Font.GothamBold
-                flower.Parent = flowerFrame
+-- Wait for the original UI to actually exist
+local function waitForUI()
+    for _ = 1, 60 do
+        local ui = pg:FindFirstChild("NekoMobileUI")
+        if ui then
+            local panel = ui:FindFirstChild("Panel")
+            if panel then
+                local grid = panel:FindFirstChild("grid") or panel:FindFirstChild("ButtonGrid")
+                if grid and #grid:GetChildren() > 0 then return ui, panel, grid end
             end
         end
-
-        btn.MouseButton1Down:Connect(function()
-            btn.BackgroundTransparency = 0.1
-            stroke.Transparency = 0
-        end)
-        btn.MouseButton1Up:Connect(function()
-            btn.BackgroundTransparency = 0.3
-            stroke.Transparency = 0.4
-        end)
-
-        btn.MouseButton1Click:Connect(function()
-            if callback then pcall(callback) end
-        end)
-        return btn
+        task.wait(0.1)
     end
-
-    -- 1. ATK (Hold to combo)
-    local atkBtn = makeBtn("ATK", "⚔️", 5, 5, Color3.fromRGB(255, 100, 150), nil, false)
-    atkBtn.MouseButton1Down:Connect(function()
-        HoldAttack = true
-        coroutine.wrap(function()
-            while HoldAttack do
-                if not attack and not laying then ClickCombo() end
-                Swait(3)
-            end
-        end)()
-    end)
-    atkBtn.MouseButton1Up:Connect(function() HoldAttack = false end)
-    atkBtn.InputEnded:Connect(function() HoldAttack = false end)
-
-    -- 2. CLAWS
-    local clawsBtn = makeBtn("CLAWS", "🐾", 70, 5, Color3.fromRGB(200, 100, 255), function()
-        if attack or laying then return end
-        if not agresive then
-            agresive = true
-            for _, c in ipairs(allClaws) do c.Transparency = 0 end
-            so(3051417649, RightArm, 1.5, 0.8); so(3051417649, LeftArm, 1.5, 0.8)
-            chatfunc("im feeling mean~")
-            clawsBtn.TextColor3 = Color3.fromRGB(255, 50, 100)
-        else
-            agresive = false
-            for _, c in ipairs(allClaws) do c.Transparency = 1 end
-            so(3051417791, RightArm, 1.5, 0.8); so(3051417791, LeftArm, 1.5, 0.8)
-            chatfunc("i should calm down...")
-            clawsBtn.TextColor3 = Color3.fromRGB(200, 100, 255)
-        end
-    end, false)
-
-    -- 3. LAY
-    local layBtn = makeBtn("LAY", "🛏️", 5, 70, Color3.fromRGB(100, 180, 255), function()
-        if attack and not laying then return end
-        if laying then
-            laying = false; layBtn.TextColor3 = Color3.fromRGB(100, 180, 255)
-        else
-            laying = true; layBtn.TextColor3 = Color3.fromRGB(100, 255, 150)
-        end
-    end, false)
-
-    -- 4. NUDE (With Flowers)
-    local nakedBtn = makeBtn("NUDE", "🌸", 70, 70, Color3.fromRGB(255, 150, 180), function()
-        if isNaked then
-            stopRoClothes(); restoreOurClothes(); isNaked = false
-            nakedBtn.TextColor3 = Color3.fromRGB(255, 150, 180)
-            chatfunc("Clothes on")
-        else
-            startRoClothes(); isNaked = true
-            nakedBtn.TextColor3 = Color3.fromRGB(100, 255, 150)
-        end
-    end, true)
-
-    -- 5. TAUNT
-    makeBtn("TAUNT", "😊", 5, 135, Color3.fromRGB(255, 200, 100), function()
-        if attack or laying then return end
-        attack = true
-        SetTween(RJW, {C0 = RootCF * angles(0, 0, math.rad(30))}, "Back", "Out", 0.3)
-        SetTween(NeckW, {C0 = NeckCF * angles(0, 0, math.rad(-30))}, "Back", "Out", 0.3)
-        SetTween(RW, {C0 = CFrame.new(1.3, 0.5, 0) * angles(math.rad(120), 0, math.rad(-40))}, "Back", "Out", 0.3)
-        SetTween(LW, {C0 = CFrame.new(-1.5, 0.5, 0)}, "Back", "Out", 0.3)
-        SetTween(RH, {C0 = CFrame.new(0.5, -1, 0)}, "Back", "Out", 0.3)
-        SetTween(LH, {C0 = CFrame.new(-0.5, -1, 0)}, "Back", "Out", 0.3)
-        Swait(9); chatfunc("hehe!~ ^w^"); so(3051419970, Character, 4, 0.9)
-        wait(1.2); attack = false
-    end, false)
-
-    -- 6. MUSIC
-    local musicBtn = makeBtn("MUSIC", "♪", 70, 135, Color3.fromRGB(100, 220, 180), function()
-        playsong = not playsong
-        if playsong then s2:Play(); musicBtn.TextColor3 = Color3.fromRGB(100, 255, 150)
-        else s2:Stop(); musicBtn.TextColor3 = Color3.fromRGB(100, 220, 180) end
-    end, false)
-
-    -- 7. NEXT SONG (Centered bottom)
-    makeBtn("NEXT", "⏭", 35, 200, Color3.fromRGB(180, 120, 255), function()
-        CurId = CurId % 5 + 1
-        chatfunc("Song " .. CurId)
-        local songs = {"rbxassetid://876316256", "rbxassetid://148453883", "rbxassetid://2899621215", "rbxassetid://256006025", "rbxassetid://396979089"}
-        lastid = songs[CurId]; s2.SoundId = lastid; s2.TimePosition = 0
-        if playsong then s2:Play() end
-    end, false)
-
-    return screen
-end
-]]
-
--- Inject the new UI function into the script without breaking any internal logic
-local startIdx = source:find("local function createUI()", 1, true)
-local endIdx = source:find("\ncreateUI()", 1, true)
-
-if startIdx and endIdx then
-    source = source:sub(1, startIdx - 1) .. newUI .. source:sub(endIdx + 1)
-    print("[Neko Loader] UI successfully injected via Closure.")
-else
-    warn("[Neko Loader] Could not find UI markers. Running original script as fallback.")
+    return nil
 end
 
--- Execute the patched script
-print("[Neko Loader] Executing script...")
-local success, err = pcall(function()
-    loadstring(source)()
+local ui, panel, grid = waitForUI()
+if not ui then warn("[Neko] Could not find original UI to restyle.") return end
+
+-- Collect the real working buttons (by their original names)
+local wanted = {"ATTACK","CLAWS","LAY","NAKED","TAUNT","MUSIC","NEXT SONG"}
+local btns = {}
+for _, name in ipairs(wanted) do
+    local b = grid:FindFirstChild(name)
+    if b then btns[name] = b end
+end
+if not next(btns) then warn("[Neko] No buttons found to restyle.") return end
+
+-- Destroy the big panel + old show/hide buttons; keep ONLY the working TextButtons
+local screen = Instance.new("ScreenGui")
+screen.Name = "NekoRestyled"
+screen.ResetOnSpawn = false
+screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screen.Parent = pg
+
+-- Re-parent buttons to new screen (their MouseButton1Click closures survive this!)
+for _, b in pairs(btns) do b.Parent = screen end
+
+-- Remove old grid/panel layout influence
+if panel then panel:Destroy() end
+local oldShow = ui:FindFirstChild("ShowUI")
+if oldShow then oldShow:Destroy() end
+ui:Destroy()
+
+-- Layout: 2 columns, circular, left of jump button
+local S, G = 54, 12
+local cols = {0, S + G}
+local rows = {0, S + G, (S + G) * 2, (S + G) * 3}
+local map = {
+    ATTACK = {0,0}, CLAWS = {1,0},
+    LAY = {0,1}, NAKED = {1,1},
+    TAUNT = {0,2}, MUSIC = {1,2},
+    ["NEXT SONG"] = {0,3},
+}
+
+local function style(b)
+    b.BackgroundColor3 = Color3.fromRGB(18,18,22)
+    b.BackgroundTransparency = 0.25
+    b.TextColor3 = Color3.fromRGB(255,255,255)
+    b.Font = Enum.Font.GothamBold
+    b.TextScaled = false
+    b.TextSize = 11
+    b.AutoButtonColor = true
+    b.Size = UDim2.new(0,S,0,S)
+    for _,c in ipairs(b:GetChildren()) do
+        if c:IsA("UICorner") or c:IsA("UIStroke") then c:Destroy() end
+    end
+    local co = Instance.new("UICorner"); co.CornerRadius = UDim.new(1,0); co.Parent = b
+    local st = Instance.new("UIStroke"); st.Color = Color3.fromRGB(255,255,255); st.Thickness = 2; st.Transparency = 0.45; st.Parent = b
+end
+
+local icons = {ATTACK="⚔️",CLAWS="🐾",LAY="🛏️",NAKED="🌸",TAUNT="😊",MUSIC="♪",["NEXT SONG"]="⏭"}
+local colors = {
+    ATTACK=Color3.fromRGB(255,110,150), CLAWS=Color3.fromRGB(200,110,255),
+    LAY=Color3.fromRGB(110,180,255), NAKED=Color3.fromRGB(255,150,180),
+    TAUNT=Color3.fromRGB(255,200,110), MUSIC=Color3.fromRGB(110,220,180),
+    ["NEXT SONG"]=Color3.fromRGB(180,120,255),
+}
+
+local function place(b, name)
+    style(b)
+    local c = map[name]
+    b.Position = UDim2.new(0, cols[c[1]+1], 0, rows[c[2]+1])
+    b.TextColor3 = colors[name]
+    b.Text = icons[name].."\n"..name
+    -- touch feedback
+    b.MouseButton1Down:Connect(function() b.BackgroundTransparency = 0.05 end)
+    b.MouseButton1Up:Connect(function() b.BackgroundTransparency = 0.25 end)
+end
+
+for name, b in pairs(btns) do place(b, name) end
+
+-- Flowers hanging on top 1/4 of NAKED
+local nb = btns.NAKED
+if nb then
+    local f = Instance.new("Frame")
+    f.Size = UDim2.new(1,0,0.25,0); f.Position = UDim2.new(0,0,0,0)
+    f.BackgroundTransparency = 1; f.ClipsDescendants = true; f.ZIndex = 5; f.Parent = nb
+    for i = 1, 4 do
+        local x = (i-1)*0.25 + 0.12
+        local v = Instance.new("Frame"); v.Size = UDim2.new(0,2,0.7,0)
+        v.Position = UDim2.new(x,0,0,0); v.BackgroundColor3 = Color3.fromRGB(110,180,110)
+        v.BorderSizePixel = 0; v.ZIndex = 5; v.Parent = f
+        local fl = Instance.new("TextLabel"); fl.Size = UDim2.new(0,14,0,14)
+        fl.Position = UDim2.new(x,-7,0.55,-7); fl.BackgroundTransparency = 1
+        fl.Text = "🌸"; fl.TextColor3 = Color3.fromRGB(255,180,200); fl.TextSize = 13
+        fl.Font = Enum.Font.GothamBold; fl.ZIndex = 6; fl.Parent = f
+    end
+end
+
+-- Position whole cluster left of jump button (jump ~ x=screenW-100)
+local clusterW = (S+G)*2 - G
+local clusterH = (S+G)*4 - G
+local function anchor()
+    for _,b in pairs(btns) do
+        local base = b.Position
+        b.Position = UDim2.new(1, -clusterW - 90 + base.X.Offset, 1, -clusterH - 40 + base.Y.Offset)
+    end
+end
+anchor()
+
+-- Small ▼/▲ toggle so it can be hidden (does NOT touch button callbacks)
+local toggle = Instance.new("TextButton")
+toggle.Size = UDim2.new(0,40,0,40)
+toggle.Position = UDim2.new(1,-clusterW-90+clusterW+8, 1, -clusterH-40+8)
+toggle.BackgroundColor3 = Color3.fromRGB(18,18,22); toggle.BackgroundTransparency = 0.25
+toggle.Text = "▼"; toggle.TextColor3 = Color3.fromRGB(255,180,210)
+toggle.Font = Enum.Font.GothamBold; toggle.TextSize = 16; toggle.AutoButtonColor = true
+toggle.Parent = screen
+local tc = Instance.new("UICorner"); tc.CornerRadius = UDim.new(1,0); tc.Parent = toggle
+local ts = Instance.new("UIStroke"); ts.Color = Color3.fromRGB(255,255,255); ts.Thickness = 2; ts.Transparency = 0.45; ts.Parent = ts and toggle
+local shown = true
+toggle.MouseButton1Click:Connect(function()
+    shown = not shown
+    toggle.Text = shown and "▼" or "▲"
+    for _,b in pairs(btns) do b.Visible = shown end
 end)
 
-if success then
-    print("[Neko Loader] Loaded perfectly! Character will not break, and all buttons work.")
-else
-    warn("[Neko Loader] Error: " .. tostring(err))
-end
+print("[Neko] Done. Original logic untouched; buttons re-parented (callbacks preserved). 2-col circular grid, flowers on NAKED, toggle top-right.")
