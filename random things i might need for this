@@ -1,304 +1,202 @@
--- RoClothes Mod UI Wrapper (Bulletproof Version)
-print("[RoClothes UI] Starting...")
+-- Advanced Neko Script V.2 Wrapper (Mobile Optimized & Draggable)
+print("[Neko UI] Starting mobile-optimized setup...")
 
-local url = "https://gist.githubusercontent.com/bakeman333/bbd47d17d375471e55968c278725eabd/raw/3c97ab7a926405a18c4a00beef3b562a670680ce/gistfile1.txt"
-
--- 1. Create UI FIRST so the user sees it even if the script fails
-local Players = game:GetService("Players")
-local localPlayer = Players.LocalPlayer
-local PlayerGui = localPlayer:WaitForChild("PlayerGui", 10) or localPlayer
-
--- Remove existing UI to prevent duplicates
-if PlayerGui:FindFirstChild("RoClothesModUI") then
-    PlayerGui.RoClothesModUI:Destroy()
-end
-
-local ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name = "RoClothesModUI"
-ScreenGui.ResetOnSpawn = false
-ScreenGui.Parent = PlayerGui -- Safer than CoreGui for modern executors
-
-local Frame = Instance.new("Frame")
-Frame.Size = UDim2.new(0, 240, 0, 340)
-Frame.Position = UDim2.new(0.5, -120, 0.5, -170)
-Frame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-Frame.BorderSizePixel = 0
-Frame.Parent = ScreenGui
-
-local Title = Instance.new("TextLabel")
-Title.Size = UDim2.new(1, 0, 0, 35)
-Title.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-Title.TextColor3 = Color3.fromRGB(255, 170, 185)
-Title.Text = "RoClothes Mod UI"
-Title.Font = Enum.Font.GothamBold
-Title.TextSize = 18
-Title.Parent = Frame
-
-local Scroll = Instance.new("ScrollingFrame")
-Scroll.Size = UDim2.new(1, -10, 1, -45)
-Scroll.Position = UDim2.new(0, 5, 0, 40)
-Scroll.BackgroundTransparency = 1
-Scroll.BorderSizePixel = 0
-Scroll.ScrollBarThickness = 4
-Scroll.CanvasSize = UDim2.new(0, 0, 0, 320)
-Scroll.Parent = Frame
-
-local function createButton(text, yPos, action)
-    local Button = Instance.new("TextButton")
-    Button.Size = UDim2.new(1, -10, 0, 32)
-    Button.Position = UDim2.new(0, 5, 0, yPos)
-    Button.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
-    Button.TextColor3 = Color3.fromRGB(255, 255, 255)
-    Button.Text = text
-    Button.Font = Enum.Font.Gotham
-    Button.TextSize = 14
-    Button.Parent = Scroll
-
-    Button.MouseButton1Click:Connect(function()
-        print("[RoClothes UI] Clicked: " .. text)
-        local success, err = pcall(action)
-        if not success then
-            warn("[RoClothes UI] Error: " .. tostring(err))
-        end
-    end)
-
-    Button.MouseEnter:Connect(function() Button.BackgroundColor3 = Color3.fromRGB(55, 55, 55) end)
-    Button.MouseLeave:Connect(function() Button.BackgroundColor3 = Color3.fromRGB(40, 40, 40) end)
-end
-
--- 2. Load and patch the script
-print("[RoClothes UI] Fetching script...")
+local url = "https://gist.githubusercontent.com/bakeman333/1af0112e4f65d2514d145a5929f141a5/raw/233542546ce7a912d74a259f176d3d02771e397a/gistfile1.txt"
 local source = game:HttpGet(url)
 
--- Patch to expose internals safely
-source = source:gsub("local Function = %{\}", "_G.RoClothes = _G.RoClothes or {}\n_G.RoClothes.Function = {}\nlocal Function = _G.RoClothes.Function")
-source = source:gsub("local PlayerData = %{\}", "_G.RoClothes.PlayerData = {}\nlocal PlayerData = _G.RoClothes.PlayerData")
-source = source:gsub("local function applyNudeFemale%(character%)", "_G.RoClothes.ApplyNudeFemale = function(character)")
+-- 1. Inject mobile-optimized UI framework BEFORE the script runs
+local injection = [[
+-- Mobile UI Injection
+local Player = game.Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui", 10) or Player
+if PlayerGui:FindFirstChild("NekoMobileUI") then PlayerGui.NekoMobileUI:Destroy() end
 
-print("[RoClothes UI] Executing patched script...")
-local success, err = pcall(function()
-    loadstring(source)()
-end)
+local screen = Instance.new("ScreenGui")
+screen.Name = "NekoMobileUI"
+screen.ResetOnSpawn = false
+screen.IgnoreGuiInset = true
+screen.Parent = PlayerGui
 
-if not success then
-    warn("[RoClothes UI] Script execution failed: " .. tostring(err))
-    createButton("⚠️ Script Failed (Check F9)", 0, function() end)
-else
-    print("[RoClothes UI] Script executed successfully!")
+local panel = Instance.new("Frame")
+panel.Size = UDim2.new(0.9, 0, 0, 340)
+panel.Position = UDim2.new(0.5, -150, 0.5, -170)
+panel.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+panel.BorderSizePixel = 0
+panel.Parent = screen
+local corner = Instance.new("UICorner"); corner.CornerRadius = UDim.new(0, 8); corner.Parent = panel
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 40)
+title.BackgroundColor3 = Color3.fromRGB(35, 35, 40)
+title.TextColor3 = Color3.fromRGB(255, 170, 200)
+title.Text = "☰ Neko Script V.2 (Drag Here)"
+title.Font = Enum.Font.GothamBold
+title.TextSize = 16
+title.Parent = panel
+local titleCorner = Instance.new("UICorner"); titleCorner.CornerRadius = UDim.new(0, 8); titleCorner.Parent = title
+
+local scroll = Instance.new("ScrollingFrame")
+scroll.Size = UDim2.new(1, -10, 1, -50)
+scroll.Position = UDim2.new(0, 5, 0, 45)
+scroll.BackgroundTransparency = 1
+scroll.BorderSizePixel = 0
+scroll.ScrollBarThickness = 6
+scroll.ScrollBarImageColor3 = Color3.fromRGB(255, 170, 200)
+scroll.CanvasSize = UDim2.new(0, 0, 0, 550)
+scroll.Parent = panel
+local list = Instance.new("UIListLayout"); list.Padding = UDim.new(0, 6); list.SortOrder = Enum.SortOrder.LayoutOrder; list.Parent = scroll
+
+_G.makeBtn = function(text, order, color, callback)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, 0, 0, 40)
+    btn.LayoutOrder = order
+    btn.BackgroundColor3 = color
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Text = text
+    btn.Font = Enum.Font.GothamMedium
+    btn.TextSize = 16
+    btn.Parent = scroll
+    local btnCorner = Instance.new("UICorner"); btnCorner.CornerRadius = UDim.new(0, 6); btnCorner.Parent = btn
+
+    btn.MouseButton1Click:Connect(function() pcall(callback) end)
+    btn.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+            btn.BackgroundColor3 = Color3.fromRGB(math.min(color.R*255+40,255), math.min(color.G*255+40,255), math.min(color.B*255+40,255))
+        end
+    end)
+    btn.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+            btn.BackgroundColor3 = color
+        end
+    end)
+    return btn
 end
 
--- 3. Define UI Actions (with fallbacks if globals weren't exposed properly)
-local function getFunc()
-    return _G.RoClothes and _G.RoClothes.Function
-end
+_G.chatfunc = function(msg) print("[Neko] " .. tostring(msg)) end
 
-createButton("Apply FULL Sequence", 0, function()
-    if _G.RoClothes and _G.RoClothes.ApplyNudeFemale then
-        local char = localPlayer.Character or localPlayer.CharacterAdded:Wait()
-        _G.RoClothes.ApplyNudeFemale(char)
-    else
-        warn("Function not exposed. The script may have changed.")
-    end
-end)
-
-createButton("Apply Nude Morph Only", 35, function()
-    local char = localPlayer.Character or localPlayer.CharacterAdded:Wait()
-    local Func = getFunc()
-    
-    if Func and Func.PlayerDataAdd and Func.PartListDefault and Func.CharacterExecute then
-        Func.PlayerDataAdd(localPlayer.Name)
-        local d = _G.RoClothes and _G.RoClothes.PlayerData and _G.RoClothes.PlayerData[localPlayer.Name]
-        if not d then 
-            if _G.RoClothes and _G.RoClothes.ApplyNudeFemale then _G.RoClothes.ApplyNudeFemale(char) end
-            return
-        end
-        d.SelectedMorph = Func.PartListDefault().ClemonFemale
-        d.UVToggle = false
-        d.BodyPartPhysics = true
-        d.BodyPhysics = true
-        d.BreastsScale = 1
-        d.ButtsScale = 1
-        
-        for _, className in ipairs({"Shirt", "Pants", "ShirtGraphic", "Clothing"}) do
-            for _, obj in ipairs(char:GetChildren()) do
-                if obj:IsA(className) then obj:Destroy() end
-            end
-        end
-        Func.CharacterExecute(char, localPlayer.Name)
-    else
-        warn("Morph functions not available. Running fallback...")
-        if _G.RoClothes and _G.RoClothes.ApplyNudeFemale then
-            _G.RoClothes.ApplyNudeFemale(char)
-        end
-    end
-end)
-
-createButton("Darken Skin Tone", 70, function()
-    local char = localPlayer.Character
-    if not char then return end
-    local darker = Color3.fromRGB(195, 145, 115)
-    local function darkenPart(p)
-        if p and p:IsA("BasePart") then
-            local r, g, b = p.Color.R, p.Color.G, p.Color.b or p.Color.B
-            if r > 0.4 and g > 0.3 and b > 0.25 then p.Color = darker end
-        end
-    end
-    for _, name in ipairs({"Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg"}) do
-        darkenPart(char:FindFirstChild(name))
-    end
-    local morph = char:FindFirstChild("Morph")
-    if morph then
-        for _, d in ipairs(morph:GetDescendants()) do
-            if d:IsA("BasePart") then
-                local n = d.Name:lower()
-                if not (n:find("vulva") or n:find("clitor") or n:find("nipple") or n:find("areola") or n:find("majora a")) then
-                    darkenPart(d)
-                end
-            end
-        end
-    end
-end)
-
-createButton("Add Heart Eyes Face", 105, function()
-    local char = localPlayer.Character
-    if not char then return end
-    local head = char:FindFirstChild("Head")
-    if not head then return end
-    local FACE_ID = 17041011149
-    
-    for _, d in ipairs(head:GetChildren()) do
-        if d:IsA("Decal") and (d.Name == "face" or d.Name == "Face" or d.Face == Enum.NormalId.Front) then d:Destroy() end
-    end
-    for _, a in ipairs(char:GetChildren()) do
-        if a:IsA("Accessory") and (a.Name:lower():find("face") or a.Name:lower():find("flustered") or a.Name:lower():find("heart")) then a:Destroy() end
-    end
-    
-    local ok, result = pcall(function() return game:GetObjects("rbxassetid://" .. tostring(FACE_ID)) end)
-    if ok and result and result[1] then
-        local acc = result[1]
-        if not acc:IsA("Accessory") then acc = acc:FindFirstChildOfClass("Accessory") or acc end
-        if acc then
-            acc.Name = "NekoFaceAccessory"
-            local handle = acc:FindFirstChild("Handle")
-            if handle then
-                for _, w in ipairs(handle:GetChildren()) do
-                    if w:IsA("Weld") or w:IsA("WeldConstraint") or w:IsA("Motor6D") then w:Destroy() end
-                end
-                handle.CanCollide = false
-                handle.Massless = true
-                acc.Parent = char
-                local weld = Instance.new("Weld")
-                weld.Name = "AccessoryWeld"
-                weld.Part0 = head
-                weld.Part1 = handle
-                local attach = handle:FindFirstChildOfClass("Attachment")
-                local headAttach = head:FindFirstChild("FaceFrontAttachment") or head:FindFirstChild("FaceCenterAttachment")
-                if attach and headAttach then
-                    weld.C0 = headAttach.CFrame * CFrame.new(0, 0, 0.5)
-                    weld.C1 = attach.CFrame
-                else
-                    weld.C0 = CFrame.new(0, 0, -0.1)
-                    weld.C1 = CFrame.new()
-                end
-                weld.Parent = handle
-                print("[RoClothes UI] Face attached successfully.")
-            else
-                pcall(function()
-                    local hum = char:FindFirstChildOfClass("Humanoid")
-                    if hum then acc.Parent = char; hum:AddAccessory(acc) end
-                end)
-            end
-        end
-    else
-        warn("Failed to load face accessory.")
-    end
-end)
-
-createButton("Paint Vulva & Nipples", 140, function()
-    local char = localPlayer.Character
-    if not char then return end
-    local pink = Color3.fromRGB(255, 170, 185)
-    local salmon = Color3.fromRGB(250, 160, 145)
-    local function paint(inst)
-        if not inst then return end
-        local function colorOne(c)
-            if not c:IsA("BasePart") and not c:IsA("Decal") then return end
-            local n = c.Name:lower()
-            if n:find("vulva") or n:find("clitor") or n:find("vagina") or n:find("majora a") then
-                if c:IsA("BasePart") then c.Color = pink end
-                if c:IsA("Decal") then c.Color3 = pink end
-            elseif n:find("nipple") or n:find("areola") then
-                if c:IsA("BasePart") then c.Color = salmon end
-                if c:IsA("Decal") then c.Color3 = salmon end
-            end
-        end
-        colorOne(inst)
-        for _, c in ipairs(inst:GetDescendants()) do colorOne(c) end
-    end
-    paint(char)
-    local morph = char:FindFirstChild("Morph")
-    if morph then paint(morph) end
-end)
-
-createButton("Scale Breasts/Butt (+)", 175, function()
-    local d = _G.RoClothes and _G.RoClothes.PlayerData and _G.RoClothes.PlayerData[localPlayer.Name]
-    if not d then warn("PlayerData not found. Apply morph first.") return end
-    d.BreastsScale = (d.BreastsScale or 1) + 0.1
-    d.ButtsScale = (d.ButtsScale or 1) + 0.1
-    local Func = getFunc()
-    if Func and Func.CharacterExecute then
-        Func.CharacterExecute(localPlayer.Character, localPlayer.Name)
-    end
-end)
-
-createButton("Scale Breasts/Butt (-)", 210, function()
-    local d = _G.RoClothes and _G.RoClothes.PlayerData and _G.RoClothes.PlayerData[localPlayer.Name]
-    if not d then warn("PlayerData not found. Apply morph first.") return end
-    d.BreastsScale = math.max(0.1, (d.BreastsScale or 1) - 0.1)
-    d.ButtsScale = math.max(0.1, (d.ButtsScale or 1) - 0.1)
-    local Func = getFunc()
-    if Func and Func.CharacterExecute then
-        Func.CharacterExecute(localPlayer.Character, localPlayer.Name)
-    end
-end)
-
-createButton("Reset Character (Normal)", 245, function()
-    local Func = getFunc()
-    if Func and Func.CharacterReset then
-        Func.CharacterReset(localPlayer.Character, localPlayer.Name)
-    else
-        -- Fallback reset
-        local char = localPlayer.Character
-        if char then
-            local morph = char:FindFirstChild("Morph")
-            if morph then morph:Destroy() end
-            for _, v in ipairs(char:GetChildren()) do
-                if v:IsA("BasePart") and table.find({"Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg"}, v.Name) then
-                    v.Transparency = 0
-                end
-            end
-        end
-    end
-end)
-
--- Make UI Draggable
+-- Draggable logic (Mouse + Touch)
 local dragging = false
-local dragInput, mousePos, framePos
-Title.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+local dragStart, startPos
+title.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
         dragging = true
-        mousePos = input.Position
-        framePos = Frame.Position
+        dragStart = input.Position
+        startPos = panel.Position
     end
 end)
-Title.InputChanged:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseMovement then dragInput = input end
+title.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
 end)
 game:GetService("UserInputService").InputChanged:Connect(function(input)
-    if input == dragInput and dragging then
-        local delta = input.Position - mousePos
-        Frame.Position = UDim2.new(framePos.X.Scale, framePos.X.Offset + delta.X, framePos.Y.Scale, framePos.Y.Offset + delta.Y)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        panel.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
     end
 end)
+]]
 
-print("[RoClothes UI] Setup complete. Check your screen!")
+-- 2. Patch the script to expose internal state and functions to _G
+source = injection .. "\n" .. source
+
+-- Patch state variables to be globally readable/writable
+source = source:gsub("local agresive = false", "_G.Neko = _G.Neko or {}; _G.Neko.agresive = false")
+source = source:gsub("if not agresive then", "if not _G.Neko.agresive then")
+source = source:gsub("elseif agresive then", "elseif _G.Neko.agresive then")
+source = source:gsub("agresive = not agresive", "_G.Neko.agresive = not _G.Neko.agresive")
+
+source = source:gsub("local laying = false", "_G.Neko.laying = false")
+source = source:gsub("if laying and not attack then", "if _G.Neko.laying and not _G.Neko.attack then")
+source = source:gsub("laying = not laying", "_G.Neko.laying = not _G.Neko.laying")
+
+source = source:gsub("local attack = false", "_G.Neko.attack = false")
+source = source:gsub("if attack or laying then", "if _G.Neko.attack or _G.Neko.laying then")
+source = source:gsub("attack = true", "_G.Neko.attack = true")
+source = source:gsub("attack = false", "_G.Neko.attack = false")
+
+source = source:gsub("local playsong = true", "_G.Neko.playsong = true")
+source = source:gsub("playsong = not playsong", "_G.Neko.playsong = not _G.Neko.playsong")
+source = source:gsub("if playsong then", "if _G.Neko.playsong then")
+
+source = source:gsub("local CurId = 1", "_G.Neko.CurId = 1")
+source = source:gsub("CurId = CurId %% 5 + 1", "_G.Neko.CurId = _G.Neko.CurId % 5 + 1")
+source = source:gsub("songs%[CurId%]", "songs[_G.Neko.CurId]")
+source = source:gsub("Song \" %.%. CurId", "Song \" .. _G.Neko.CurId")
+
+source = source:gsub("local isNaked = false", "_G.Neko.isNaked = false")
+source = source:gsub("if isNaked then", "if _G.Neko.isNaked then")
+source = source:gsub("isNaked = false", "_G.Neko.isNaked = false")
+source = source:gsub("isNaked = true", "_G.Neko.isNaked = true")
+
+-- Patch functions to be globally callable
+source = source:gsub("local function stopRoClothes%(%)", "local function stopRoClothes() _G.NekoStopRoClothes = stopRoClothes")
+source = source:gsub("local function startRoClothes%(%)", "local function startRoClothes() _G.NekoStartRoClothes = startRoClothes")
+source = source:gsub("local function restoreOurClothes%(%)", "local function restoreOurClothes() _G.NekoRestoreOurClothes = restoreOurClothes")
+
+-- 3. Execute the patched script
+print("[Neko UI] Executing patched script...")
+local success, err = pcall(function() loadstring(source)() end)
+
+if not success then
+    warn("[Neko UI] Script execution failed: " .. tostring(err))
+else
+    print("[Neko UI] Script executed successfully!")
+end
+
+-- 4. Append missing buttons (Aggressive, Lay Down) to the injected UI
+task.delay(1.5, function()
+    local PlayerGui = game.Players.LocalPlayer:FindFirstChild("PlayerGui")
+    if not PlayerGui then return end
+    local screen = PlayerGui:FindFirstChild("NekoMobileUI")
+    if not screen then return end
+    local panel = screen:FindFirstChild("Frame")
+    if not panel then return end
+    local scroll = panel:FindFirstChild("ScrollingFrame")
+    if not scroll then return end
+
+    -- Helper to add extra button
+    local function addExtraBtn(text, order, color, callback)
+        local btn = Instance.new("TextButton")
+        btn.Size = UDim2.new(1, 0, 0, 40)
+        btn.LayoutOrder = order
+        btn.BackgroundColor3 = color
+        btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        btn.Text = text
+        btn.Font = Enum.Font.GothamMedium
+        btn.TextSize = 16
+        btn.Parent = scroll
+        local btnCorner = Instance.new("UICorner"); btnCorner.CornerRadius = UDim.new(0, 6); btnCorner.Parent = btn
+
+        btn.MouseButton1Click:Connect(function() pcall(callback) end)
+        btn.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+                btn.BackgroundColor3 = Color3.fromRGB(math.min(color.R*255+40,255), math.min(color.G*255+40,255), math.min(color.B*255+40,255))
+            end
+        end)
+        btn.InputEnded:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+                btn.BackgroundColor3 = color
+            end
+        end)
+        return btn
+    end
+
+    -- AGGRESSIVE MODE
+    local aggBtn = addExtraBtn("AGGRESSIVE: OFF", 10, Color3.fromRGB(100, 100, 120), function()
+        _G.Neko.agresive = not _G.Neko.agresive
+        aggBtn.Text = _G.Neko.agresive and "AGGRESSIVE: ON" or "AGGRESSIVE: OFF"
+        aggBtn.BackgroundColor3 = _G.Neko.agresive and Color3.fromRGB(200, 100, 100) or Color3.fromRGB(100, 100, 120)
+        _G.chatfunc(_G.Neko.agresive and "Rawr! >:3" or "Calm mode")
+    end)
+
+    -- LAY DOWN
+    local layBtn = addExtraBtn("LAY DOWN", 11, Color3.fromRGB(140, 100, 220), function()
+        _G.Neko.laying = not _G.Neko.laying
+        layBtn.Text = _G.Neko.laying and "STAND UP" or "LAY DOWN"
+        layBtn.BackgroundColor3 = _G.Neko.laying and Color3.fromRGB(100, 200, 140) or Color3.fromRGB(140, 100, 220)
+        _G.chatfunc(_G.Neko.laying and "Laying down~" or "Standing up!")
+    end)
+    
+    print("[Neko UI] Extra buttons added successfully!")
+end)
