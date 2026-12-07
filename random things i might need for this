@@ -1,32 +1,22 @@
--- RoClothes Mod UI Wrapper
+-- RoClothes Mod UI Wrapper (Bulletproof Version)
+print("[RoClothes UI] Starting...")
+
 local url = "https://gist.githubusercontent.com/bakeman333/bbd47d17d375471e55968c278725eabd/raw/3c97ab7a926405a18c4a00beef3b562a670680ce/gistfile1.txt"
-local source = game:HttpGet(url)
 
--- 1. Inject globals to expose internal functions and data tables
-source = source:gsub("local SelectPlayer = Player%.Name", "_G.MorphFunc = Function\n\t_G.PlayerData = PlayerData\n\tlocal SelectPlayer = Player.Name")
-source = source:gsub("local function applyNudeFemale%(character%)", "_G.ApplyNudeFemale = function(character)")
-source = source:gsub("applyNudeFemale%(char%)", "_G.ApplyNudeFemale(char)")
-source = source:gsub("applyNudeFemale%(c%)", "_G.ApplyNudeFemale(c)")
-
--- 2. Execute the modified script
-local success, err = pcall(function()
-    loadstring(source)()
-end)
-
-if not success then
-    warn("Failed to load RoClothes script: " .. tostring(err))
-    return
-end
-
--- 3. Create the UI
+-- 1. Create UI FIRST so the user sees it even if the script fails
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
 local localPlayer = Players.LocalPlayer
+local PlayerGui = localPlayer:WaitForChild("PlayerGui", 10) or localPlayer
+
+-- Remove existing UI to prevent duplicates
+if PlayerGui:FindFirstChild("RoClothesModUI") then
+    PlayerGui.RoClothesModUI:Destroy()
+end
 
 local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "RoClothesModUI"
 ScreenGui.ResetOnSpawn = false
-ScreenGui.Parent = game:GetService("CoreGui")
+ScreenGui.Parent = PlayerGui -- Safer than CoreGui for modern executors
 
 local Frame = Instance.new("Frame")
 Frame.Size = UDim2.new(0, 240, 0, 340)
@@ -38,7 +28,7 @@ Frame.Parent = ScreenGui
 local Title = Instance.new("TextLabel")
 Title.Size = UDim2.new(1, 0, 0, 35)
 Title.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-Title.TextColor3 = Color3.fromRGB(255, 170, 185) -- Pink text matching the morph
+Title.TextColor3 = Color3.fromRGB(255, 170, 185)
 Title.Text = "RoClothes Mod UI"
 Title.Font = Enum.Font.GothamBold
 Title.TextSize = 18
@@ -65,64 +55,91 @@ local function createButton(text, yPos, action)
     Button.Parent = Scroll
 
     Button.MouseButton1Click:Connect(function()
-        local btnSuccess, btnErr = pcall(action)
-        if not btnSuccess then warn("Button action failed: " .. tostring(btnErr)) end
+        print("[RoClothes UI] Clicked: " .. text)
+        local success, err = pcall(action)
+        if not success then
+            warn("[RoClothes UI] Error: " .. tostring(err))
+        end
     end)
 
     Button.MouseEnter:Connect(function() Button.BackgroundColor3 = Color3.fromRGB(55, 55, 55) end)
     Button.MouseLeave:Connect(function() Button.BackgroundColor3 = Color3.fromRGB(40, 40, 40) end)
 end
 
--- Helper: Wait for Morph to load (meshes load asynchronously)
-local function waitForMorph()
-    local char = localPlayer.Character
-    if not char then return false end
-    local morph = char:FindFirstChild("Morph")
-    local start = tick()
-    while not morph and tick() - start < 5 do
-        task.wait(0.1)
-        morph = char:FindFirstChild("Morph")
-    end
-    return morph ~= nil
+-- 2. Load and patch the script
+print("[RoClothes UI] Fetching script...")
+local source = game:HttpGet(url)
+
+-- Patch to expose internals safely
+source = source:gsub("local Function = %{\}", "_G.RoClothes = _G.RoClothes or {}\n_G.RoClothes.Function = {}\nlocal Function = _G.RoClothes.Function")
+source = source:gsub("local PlayerData = %{\}", "_G.RoClothes.PlayerData = {}\nlocal PlayerData = _G.RoClothes.PlayerData")
+source = source:gsub("local function applyNudeFemale%(character%)", "_G.RoClothes.ApplyNudeFemale = function(character)")
+
+print("[RoClothes UI] Executing patched script...")
+local success, err = pcall(function()
+    loadstring(source)()
+end)
+
+if not success then
+    warn("[RoClothes UI] Script execution failed: " .. tostring(err))
+    createButton("⚠️ Script Failed (Check F9)", 0, function() end)
+else
+    print("[RoClothes UI] Script executed successfully!")
 end
 
--- Button 1: Apply FULL Sequence (Original Auto-Apply behavior)
+-- 3. Define UI Actions (with fallbacks if globals weren't exposed properly)
+local function getFunc()
+    return _G.RoClothes and _G.RoClothes.Function
+end
+
 createButton("Apply FULL Sequence", 0, function()
-    if not _G.ApplyNudeFemale then warn("Function not exposed") return end
-    local char = localPlayer.Character
-    if char then _G.ApplyNudeFemale(char) end
+    if _G.RoClothes and _G.RoClothes.ApplyNudeFemale then
+        local char = localPlayer.Character or localPlayer.CharacterAdded:Wait()
+        _G.RoClothes.ApplyNudeFemale(char)
+    else
+        warn("Function not exposed. The script may have changed.")
+    end
 end)
 
--- Button 2: Apply Morph Only (No paints/face accessory)
 createButton("Apply Nude Morph Only", 35, function()
-    local char = localPlayer.Character
-    if not char or not _G.MorphFunc then return end
-    local Func = _G.MorphFunc
-    local PD = _G.PlayerData
-    Func.PlayerDataAdd(localPlayer.Name)
-    local d = PD[localPlayer.Name]
-    d.SelectedMorph = Func.PartListDefault().ClemonFemale
-    d.UVToggle = false
-    d.BodyPartPhysics = true
-    d.BodyPhysics = true
-    d.BreastsScale = d.BreastsScale or 1
-    d.ButtsScale = d.ButtsScale or 1
-    for _, className in ipairs({"Shirt", "Pants", "ShirtGraphic", "Clothing"}) do
-        for _, obj in ipairs(char:GetChildren()) do
-            if obj:IsA(className) then obj:Destroy() end
+    local char = localPlayer.Character or localPlayer.CharacterAdded:Wait()
+    local Func = getFunc()
+    
+    if Func and Func.PlayerDataAdd and Func.PartListDefault and Func.CharacterExecute then
+        Func.PlayerDataAdd(localPlayer.Name)
+        local d = _G.RoClothes and _G.RoClothes.PlayerData and _G.RoClothes.PlayerData[localPlayer.Name]
+        if not d then 
+            if _G.RoClothes and _G.RoClothes.ApplyNudeFemale then _G.RoClothes.ApplyNudeFemale(char) end
+            return
+        end
+        d.SelectedMorph = Func.PartListDefault().ClemonFemale
+        d.UVToggle = false
+        d.BodyPartPhysics = true
+        d.BodyPhysics = true
+        d.BreastsScale = 1
+        d.ButtsScale = 1
+        
+        for _, className in ipairs({"Shirt", "Pants", "ShirtGraphic", "Clothing"}) do
+            for _, obj in ipairs(char:GetChildren()) do
+                if obj:IsA(className) then obj:Destroy() end
+            end
+        end
+        Func.CharacterExecute(char, localPlayer.Name)
+    else
+        warn("Morph functions not available. Running fallback...")
+        if _G.RoClothes and _G.RoClothes.ApplyNudeFemale then
+            _G.RoClothes.ApplyNudeFemale(char)
         end
     end
-    Func.CharacterExecute(char, localPlayer.Name)
 end)
 
--- Button 3: Darken Skin
 createButton("Darken Skin Tone", 70, function()
-    if not waitForMorph() then warn("Morph not loaded yet") return end
     local char = localPlayer.Character
+    if not char then return end
     local darker = Color3.fromRGB(195, 145, 115)
     local function darkenPart(p)
         if p and p:IsA("BasePart") then
-            local r, g, b = p.Color.R, p.Color.G, p.Color.B
+            local r, g, b = p.Color.R, p.Color.G, p.Color.b or p.Color.B
             if r > 0.4 and g > 0.3 and b > 0.25 then p.Color = darker end
         end
     end
@@ -142,7 +159,6 @@ createButton("Darken Skin Tone", 70, function()
     end
 end)
 
--- Button 4: Add Heart Eyes
 createButton("Add Heart Eyes Face", 105, function()
     local char = localPlayer.Character
     if not char then return end
@@ -158,46 +174,49 @@ createButton("Add Heart Eyes Face", 105, function()
     end
     
     local ok, result = pcall(function() return game:GetObjects("rbxassetid://" .. tostring(FACE_ID)) end)
-    if not ok or not result or not result[1] then return end
-    local acc = result[1]
-    if not acc:IsA("Accessory") then acc = acc:FindFirstChildOfClass("Accessory") or acc end
-    if not acc then return end
-    acc.Name = "NekoFaceAccessory"
-    
-    local handle = acc:FindFirstChild("Handle")
-    if handle then
-        for _, w in ipairs(handle:GetChildren()) do
-            if w:IsA("Weld") or w:IsA("WeldConstraint") or w:IsA("Motor6D") then w:Destroy() end
+    if ok and result and result[1] then
+        local acc = result[1]
+        if not acc:IsA("Accessory") then acc = acc:FindFirstChildOfClass("Accessory") or acc end
+        if acc then
+            acc.Name = "NekoFaceAccessory"
+            local handle = acc:FindFirstChild("Handle")
+            if handle then
+                for _, w in ipairs(handle:GetChildren()) do
+                    if w:IsA("Weld") or w:IsA("WeldConstraint") or w:IsA("Motor6D") then w:Destroy() end
+                end
+                handle.CanCollide = false
+                handle.Massless = true
+                acc.Parent = char
+                local weld = Instance.new("Weld")
+                weld.Name = "AccessoryWeld"
+                weld.Part0 = head
+                weld.Part1 = handle
+                local attach = handle:FindFirstChildOfClass("Attachment")
+                local headAttach = head:FindFirstChild("FaceFrontAttachment") or head:FindFirstChild("FaceCenterAttachment")
+                if attach and headAttach then
+                    weld.C0 = headAttach.CFrame * CFrame.new(0, 0, 0.5)
+                    weld.C1 = attach.CFrame
+                else
+                    weld.C0 = CFrame.new(0, 0, -0.1)
+                    weld.C1 = CFrame.new()
+                end
+                weld.Parent = handle
+                print("[RoClothes UI] Face attached successfully.")
+            else
+                pcall(function()
+                    local hum = char:FindFirstChildOfClass("Humanoid")
+                    if hum then acc.Parent = char; hum:AddAccessory(acc) end
+                end)
+            end
         end
-        handle.CanCollide = false
-        handle.Massless = true
-        acc.Parent = char
-        local weld = Instance.new("Weld")
-        weld.Name = "AccessoryWeld"
-        weld.Part0 = head
-        weld.Part1 = handle
-        local attach = handle:FindFirstChildOfClass("Attachment")
-        local headAttach = head:FindFirstChild("FaceFrontAttachment") or head:FindFirstChild("FaceCenterAttachment")
-        if attach and headAttach then
-            weld.C0 = headAttach.CFrame * CFrame.new(0, 0, 0.5)
-            weld.C1 = attach.CFrame
-        else
-            weld.C0 = CFrame.new(0, 0, -0.1)
-            weld.C1 = CFrame.new()
-        end
-        weld.Parent = handle
     else
-        pcall(function()
-            local hum = char:FindFirstChildOfClass("Humanoid")
-            if hum then acc.Parent = char; hum:AddAccessory(acc) end
-        end)
+        warn("Failed to load face accessory.")
     end
 end)
 
--- Button 5: Paint Private Parts
 createButton("Paint Vulva & Nipples", 140, function()
-    if not waitForMorph() then warn("Morph not loaded yet") return end
     local char = localPlayer.Character
+    if not char then return end
     local pink = Color3.fromRGB(255, 170, 185)
     local salmon = Color3.fromRGB(250, 160, 145)
     local function paint(inst)
@@ -221,31 +240,45 @@ createButton("Paint Vulva & Nipples", 140, function()
     if morph then paint(morph) end
 end)
 
--- Button 6: Scale Up
 createButton("Scale Breasts/Butt (+)", 175, function()
-    if not _G.PlayerData then return end
-    local d = _G.PlayerData[localPlayer.Name]
-    if not d then return end
+    local d = _G.RoClothes and _G.RoClothes.PlayerData and _G.RoClothes.PlayerData[localPlayer.Name]
+    if not d then warn("PlayerData not found. Apply morph first.") return end
     d.BreastsScale = (d.BreastsScale or 1) + 0.1
     d.ButtsScale = (d.ButtsScale or 1) + 0.1
-    _G.MorphFunc.CharacterExecute(localPlayer.Character, localPlayer.Name)
+    local Func = getFunc()
+    if Func and Func.CharacterExecute then
+        Func.CharacterExecute(localPlayer.Character, localPlayer.Name)
+    end
 end)
 
--- Button 7: Scale Down
 createButton("Scale Breasts/Butt (-)", 210, function()
-    if not _G.PlayerData then return end
-    local d = _G.PlayerData[localPlayer.Name]
-    if not d then return end
-    d.BreastsScale = (d.BreastsScale or 1) - 0.1
-    d.ButtsScale = (d.ButtsScale or 1) - 0.1
-    _G.MorphFunc.CharacterExecute(localPlayer.Character, localPlayer.Name)
+    local d = _G.RoClothes and _G.RoClothes.PlayerData and _G.RoClothes.PlayerData[localPlayer.Name]
+    if not d then warn("PlayerData not found. Apply morph first.") return end
+    d.BreastsScale = math.max(0.1, (d.BreastsScale or 1) - 0.1)
+    d.ButtsScale = math.max(0.1, (d.ButtsScale or 1) - 0.1)
+    local Func = getFunc()
+    if Func and Func.CharacterExecute then
+        Func.CharacterExecute(localPlayer.Character, localPlayer.Name)
+    end
 end)
 
--- Button 8: Reset to Normal
 createButton("Reset Character (Normal)", 245, function()
-    if not _G.MorphFunc then return end
-    local char = localPlayer.Character
-    if char then _G.MorphFunc.CharacterReset(char, localPlayer.Name) end
+    local Func = getFunc()
+    if Func and Func.CharacterReset then
+        Func.CharacterReset(localPlayer.Character, localPlayer.Name)
+    else
+        -- Fallback reset
+        local char = localPlayer.Character
+        if char then
+            local morph = char:FindFirstChild("Morph")
+            if morph then morph:Destroy() end
+            for _, v in ipairs(char:GetChildren()) do
+                if v:IsA("BasePart") and table.find({"Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg"}, v.Name) then
+                    v.Transparency = 0
+                end
+            end
+        end
+    end
 end)
 
 -- Make UI Draggable
@@ -267,3 +300,5 @@ game:GetService("UserInputService").InputChanged:Connect(function(input)
         Frame.Position = UDim2.new(framePos.X.Scale, framePos.X.Offset + delta.X, framePos.Y.Scale, framePos.Y.Offset + delta.Y)
     end
 end)
+
+print("[RoClothes UI] Setup complete. Check your screen!")
