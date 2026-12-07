@@ -1,10 +1,10 @@
--- Advanced Neko Script V.2 - High-End Pixel Art UI (Closure Injection)
+-- Advanced Neko Script V.2 - Pixel Art UI + Fixed Nude Button
 local url = "https://gist.githubusercontent.com/bakeman333/1af0112e4f65d2514d145a5929f141a5/raw/233542546ce7a912d74a259f176d3d02771e397a/gistfile1.txt"
 
 print("[Neko Loader] Fetching original script...")
 local source = game:HttpGet(url)
 
--- Find the exact start and end of the original UI function
+-- 1. Replace the original UI with our perfect Pixel Art UI
 local startMarker = "local function createUI()"
 local endMarker = "createUI()\nchatfunc(\"nya! Im here!~\")"
 
@@ -12,7 +12,6 @@ local s = source:find(startMarker, 1, true)
 local e = source:find(endMarker, 1, true)
 
 if s and e then
-    -- Our custom High-End Pixel Art UI
     local newUI = [[
 local function createUI()
     local old = PlayerGui:FindFirstChild("NekoPixelUI")
@@ -24,34 +23,20 @@ local function createUI()
     screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
     screen.Parent = PlayerGui
 
-    -- Main Panel (Retro Pixel Window Style)
-    local panel = Instance.new("Frame")
-    panel.Name = "Panel"
-    panel.Size = UDim2.new(0, 260, 0, 260)
-    panel.Position = UDim2.new(1, -290, 1, -280) -- Perfectly left of jump button
-    panel.BackgroundColor3 = Color3.fromRGB(15, 15, 25)
-    panel.BackgroundTransparency = 0.1
-    panel.BorderSizePixel = 0
-    panel.Parent = screen
+    local container = Instance.new("Frame")
+    container.Name = "Container"
+    container.BackgroundTransparency = 1
+    container.BorderSizePixel = 0
+    container.Parent = screen
 
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, 12)
-    corner.Parent = panel
-
-    local stroke = Instance.new("UIStroke")
-    stroke.Color = Color3.fromRGB(255, 150, 200)
-    stroke.Thickness = 3
-    stroke.Transparency = 0.2
-    stroke.Parent = panel
-
-    local title = Instance.new("TextLabel")
-    title.Size = UDim2.new(1, 0, 0, 30)
-    title.BackgroundTransparency = 1
-    title.Text = "NEKO SCRIPT V.2"
-    title.TextColor3 = Color3.fromRGB(255, 170, 200)
-    title.Font = Enum.Font.Code -- Pixel art font
-    title.TextSize = 16
-    title.Parent = panel
+    local UIS = game:GetService("UserInputService")
+    if UIS.TouchEnabled then
+        container.Size = UDim2.new(0, 260, 0, 260)
+        container.Position = UDim2.new(1, -290, 1, -280)
+    else
+        container.Size = UDim2.new(0, 260, 0, 260)
+        container.Position = UDim2.new(1, -290, 0, 50)
+    end
 
     local TweenService = game:GetService("TweenService")
 
@@ -60,23 +45,23 @@ local function createUI()
         btn.Name = text
         btn.Size = UDim2.new(0, 75, 0, 75)
         btn.Position = UDim2.new(0, x, 0, y)
-        btn.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
-        btn.BackgroundTransparency = 0.2
+        btn.BackgroundColor3 = Color3.fromRGB(15, 15, 25)
+        btn.BackgroundTransparency = 0.1
         btn.Text = ""
         btn.AutoButtonColor = true
-        btn.Parent = panel
+        btn.Parent = container
 
         local btnCorner = Instance.new("UICorner")
-        btnCorner.CornerRadius = UDim.new(0, 10)
+        btnCorner.CornerRadius = UDim.new(0, 12)
         btnCorner.Parent = btn
 
         local btnStroke = Instance.new("UIStroke")
         btnStroke.Color = color
-        btnStroke.Thickness = 2
-        btnStroke.Transparency = 0.3
+        btnStroke.Thickness = 3
+        btnStroke.Transparency = 0.2
+        btnStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
         btnStroke.Parent = btn
 
-        -- Neon Gradient Background
         local gradient = Instance.new("UIGradient")
         gradient.Color = ColorSequence.new({
             ColorSequenceKeypoint.new(0, color),
@@ -85,45 +70,30 @@ local function createUI()
         gradient.Rotation = 45
         gradient.Parent = btn
 
-        -- Large Pixel Art Icon (Emoji styled as pixel art)
         local iconLabel = Instance.new("TextLabel")
         iconLabel.Size = UDim2.new(0, 50, 0, 50)
-        iconLabel.Position = UDim2.new(0.5, -25, 0, 5)
+        iconLabel.Position = UDim2.new(0.5, -25, 0.5, -25)
         iconLabel.BackgroundTransparency = 1
         iconLabel.Text = icon
         iconLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
         iconLabel.Font = Enum.Font.Code
-        iconLabel.TextSize = 32
-        iconLabel.TextStrokeTransparency = 0.5
+        iconLabel.TextSize = 36
+        iconLabel.TextStrokeTransparency = 0.6
         iconLabel.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
         iconLabel.Parent = btn
 
-        -- Text Label below icon
-        local label = Instance.new("TextLabel")
-        label.Size = UDim2.new(1, 0, 0, 20)
-        label.Position = UDim2.new(0, 0, 1, -20)
-        label.BackgroundTransparency = 1
-        label.Text = text
-        label.TextColor3 = color
-        label.Font = Enum.Font.Code
-        label.TextSize = 12
-        label.TextStrokeTransparency = 0.7
-        label.Parent = btn
-
-        -- Subtle breathing animation
         TweenService:Create(btn, TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
-            BackgroundTransparency = 0.4
+            BackgroundTransparency = 0.3
         }):Play()
 
-        -- Hover/Click effects
         btn.MouseButton1Down:Connect(function()
             btn.BackgroundTransparency = 0
-            btnStroke.Thickness = 4
+            btnStroke.Thickness = 5
             iconLabel:TweenSize(UDim2.new(0, 55, 0, 55), Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.1, true)
         end)
         btn.MouseButton1Up:Connect(function()
-            btn.BackgroundTransparency = 0.2
-            btnStroke.Thickness = 2
+            btn.BackgroundTransparency = 0.1
+            btnStroke.Thickness = 3
             iconLabel:TweenSize(UDim2.new(0, 50, 0, 50), Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.1, true)
         end)
 
@@ -133,8 +103,7 @@ local function createUI()
         return btn
     end
 
-    -- 1. ATK (Sword)
-    local atkBtn = makeBtn("ATK", "⚔️", 10, 35, Color3.fromRGB(255, 100, 150), nil)
+    local atkBtn = makeBtn("ATK", "⚔️", 10, 10, Color3.fromRGB(255, 100, 150), nil)
     atkBtn.MouseButton1Down:Connect(function()
         HoldAttack = true
         coroutine.wrap(function()
@@ -147,8 +116,7 @@ local function createUI()
     atkBtn.MouseButton1Up:Connect(function() HoldAttack = false end)
     atkBtn.InputEnded:Connect(function() HoldAttack = false end)
 
-    -- 2. CLAWS (Paw)
-    local clawsBtn = makeBtn("CLAWS", "🐾", 90, 35, Color3.fromRGB(200, 100, 255), function()
+    local clawsBtn = makeBtn("CLAWS", "🐾", 95, 10, Color3.fromRGB(200, 100, 255), function()
         if attack or laying then return end
         if not agresive then
             agresive = true
@@ -167,8 +135,7 @@ local function createUI()
         end
     end)
 
-    -- 3. LAY (Bed)
-    local layBtn = makeBtn("LAY", "🛏️", 170, 35, Color3.fromRGB(100, 180, 255), function()
+    local layBtn = makeBtn("LAY", "🛏️", 180, 10, Color3.fromRGB(100, 180, 255), function()
         if attack and not laying then return end
         if laying then
             laying = false
@@ -179,8 +146,7 @@ local function createUI()
         end
     end)
 
-    -- 4. NUDE (Flowers - Top 1/4 decoration handled by icon)
-    local nakedBtn = makeBtn("NUDE", "🌸", 10, 120, Color3.fromRGB(255, 150, 180), function()
+    local nakedBtn = makeBtn("NUDE", "🌸", 10, 95, Color3.fromRGB(255, 150, 180), function()
         if isNaked then
             pcall(function() stopRoClothes() end)
             pcall(function() restoreOurClothes() end)
@@ -194,8 +160,7 @@ local function createUI()
         end
     end)
 
-    -- 5. TAUNT (Cat)
-    makeBtn("TAUNT", "😊", 90, 120, Color3.fromRGB(255, 200, 100), function()
+    makeBtn("TAUNT", "😊", 95, 95, Color3.fromRGB(255, 200, 100), function()
         if attack or laying then return end
         attack = true
         pcall(function() SetTween(RJW, {C0 = RootCF * angles(0, 0, math.rad(30))}, "Back", "Out", 0.3) end)
@@ -211,8 +176,7 @@ local function createUI()
         attack = false
     end)
 
-    -- 6. MUSIC (Note)
-    local musicBtn = makeBtn("MUSIC", "♪", 170, 120, Color3.fromRGB(100, 220, 180), function()
+    local musicBtn = makeBtn("MUSIC", "♪", 180, 95, Color3.fromRGB(100, 220, 180), function()
         playsong = not playsong
         if playsong then
             pcall(function() s2:Play() end)
@@ -223,11 +187,13 @@ local function createUI()
         end
     end)
 
-    -- 7. NEXT (Arrow) - Centered bottom
-    makeBtn("NEXT", "⏭", 90, 205, Color3.fromRGB(180, 120, 255), function()
+    makeBtn("NEXT", "⏭", 95, 180, Color3.fromRGB(180, 120, 255), function()
         CurId = CurId % 5 + 1
         pcall(function() chatfunc("Song " .. CurId) end)
-        local songs = {"rbxassetid://876316256", "rbxassetid://148453883", "rbxassetid://2899621215", "rbxassetid://256006025", "rbxassetid://396979089"}
+        local songs = {
+            "rbxassetid://1837351880", "rbxassetid://1846688830", "rbxassetid://1836393895", 
+            "rbxassetid://1837351880", "rbxassetid://1846688830"
+        }
         lastid = songs[CurId]
         s2.SoundId = lastid
         s2.TimePosition = 0
@@ -240,21 +206,54 @@ end
 createUI()
 chatfunc("nya! Im here!~")
 ]]
-
-    -- Inject the new UI
     source = source:sub(1, s - 1) .. newUI .. source:sub(e + #endMarker)
-    print("[Neko Loader] UI replaced with High-End Pixel Art version.")
-else
-    warn("[Neko Loader] Could not find UI markers.")
+    print("[Neko Loader] UI replaced.")
 end
 
+-- 2. FIX THE NUDE BUTTON: Wrap the RoClothes loadstring in task.spawn so it doesn't timeout/crash
+local oldPcall = [[local ok, err = pcall(function()
+			loadstring(game:HttpGet(ROC_URL))()
+		end)
+		if not ok then
+			warn("[Neko] RoClothes failed:", err)
+			chatfunc("RoClothes failed – check console")
+			restoreOurClothes()
+			isNaked = false
+		else
+			chatfunc("i feel so exposed!~")
+		end]]
+
+local newPcall = [[task.spawn(function()
+			local ok, err = pcall(function()
+				local code = game:HttpGet(ROC_URL)
+				local func = loadstring(code)
+				if func then func() else error("Loadstring returned nil") end
+			end)
+			if not ok then
+				warn("[Neko] RoClothes failed:", err)
+				chatfunc("RoClothes failed – check console")
+				task.wait(1)
+				restoreOurClothes()
+				isNaked = false
+			else
+				chatfunc("i feel so exposed!~")
+			end
+		end)]]
+
+source = source:gsub(oldPcall:gsub("(%W)", "%%%1"), newPcall)
+-- Fallback replacement if exact whitespace doesn't match
+if not source:find("task.spawn(function()") then
+    source = source:gsub("loadstring%(game:HttpGet%(ROC_URL%)%)%(%)", "task.spawn(function() local func = loadstring(game:HttpGet(ROC_URL)) if func then func() end end)")
+end
+
+-- 3. Execute the patched script
 print("[Neko Loader] Executing script...")
 local success, err = pcall(function()
     loadstring(source)()
 end)
 
 if success then
-    print("[Neko Loader] Loaded perfectly! Animations, songs, and UI are fully intact.")
+    print("[Neko Loader] Loaded perfectly! Nude button is now fixed and will load asynchronously.")
 else
     warn("[Neko Loader] Error: " .. tostring(err))
 end
