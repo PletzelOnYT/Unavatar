@@ -4,6 +4,7 @@ local Function = {}
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 
 function run(Player)
@@ -2782,6 +2783,7 @@ function run(Player)
 
 --------------------------------------------------
 -- COMPACT MACOS DOCK UI (GREEN THEME, CLOSER TO BOTTOM)
+-- WITH NEW MINIMIZE APP
 --------------------------------------------------
 
 local UIS = game:GetService("UserInputService")
@@ -2987,7 +2989,7 @@ local function startTargetSelection()
 	playerListGui.Enabled = true
 end
 
--- Settings Panel
+-- Settings Panel (UNCHANGED)
 local settingsGui = Instance.new("ScreenGui")
 settingsGui.Name = "SettingsGui"
 settingsGui.ResetOnSpawn = false
@@ -3099,6 +3101,10 @@ local function openSettings()
 	settingsGui.Enabled = true
 end
 
+--------------------------------------------------
+-- MAIN DOCK UI WITH MINIMIZE FEATURE
+--------------------------------------------------
+
 local oldGui = PlayerGui:FindFirstChild("ClemonMobileMenu")
 if oldGui then oldGui:Destroy() end
 
@@ -3110,11 +3116,11 @@ mobileGui.DisplayOrder = 20
 mobileGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 mobileGui.Parent = PlayerGui
 
--- Smaller Dock (350px wide, 55px tall, closer to bottom)
+-- Main Dock Frame
 local dock = Instance.new("Frame")
 dock.Name = "Dock"
 dock.Size = UDim2.fromOffset(350, 55)
-dock.Position = UDim2.new(0.5, -175, 1, -65) -- Closer to bottom
+dock.Position = UDim2.new(0.5, -175, 1, -65)
 dock.BackgroundColor3 = DOCK_COLORS.Dock
 dock.BackgroundTransparency = 0.15
 dock.BorderSizePixel = 0
@@ -3168,6 +3174,96 @@ createDockIcon("👥", "All", morphEveryone)
 createDockIcon("👤", "Pick", startTargetSelection)
 createDockIcon("⚙", "Set", openSettings)
 
+--------------------------------------------------
+-- NEW: MINIMIZE APP (collapses dock with smooth animation)
+--------------------------------------------------
+
+local isDockMinimized = false
+local dockHidden = false
+
+-- Small restore button (appears when dock is minimized)
+local restoreButton = Instance.new("TextButton")
+restoreButton.Name = "RestoreButton"
+restoreButton.Size = UDim2.fromOffset(40, 40)
+restoreButton.Position = UDim2.new(0.5, -20, 1, -50) -- Same position as dock center
+restoreButton.BackgroundColor3 = DOCK_COLORS.Dock
+restoreButton.BackgroundTransparency = 0.15
+restoreButton.BorderSizePixel = 0
+restoreButton.Text = "▲"
+restoreButton.TextColor3 = DOCK_COLORS.Green
+restoreButton.TextSize = 22
+restoreButton.Font = Enum.Font.GothamBold
+restoreButton.ZIndex = 50
+restoreButton.Visible = false
+restoreButton.Parent = mobileGui
+addCorner(restoreButton, 20)
+addStroke(restoreButton, DOCK_COLORS.DockStroke, 2, 0.3)
+
+-- Smooth animation function
+local function animateDock(expand)
+	local tweenInfo = TweenInfo.new(0.4, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+	
+	if expand then
+		-- Restore: fade in and slide up
+		restoreButton.Visible = false
+		dock.Visible = true
+		dock.Position = UDim2.new(0.5, -175, 1, 10) -- Start below screen
+		dock.BackgroundTransparency = 1
+		
+		local posTween = TweenService:Create(dock, tweenInfo, {
+			Position = UDim2.new(0.5, -175, 1, -65)
+		})
+		local fadeTween = TweenService:Create(dock, tweenInfo, {
+			BackgroundTransparency = 0.15
+		})
+		
+		posTween:Play()
+		fadeTween:Play()
+		dockHidden = false
+	else
+		-- Minimize: fade out and slide down
+		local posTween = TweenService:Create(dock, tweenInfo, {
+			Position = UDim2.new(0.5, -175, 1, 10)
+		})
+		local fadeTween = TweenService:Create(dock, tweenInfo, {
+			BackgroundTransparency = 1
+		})
+		
+		posTween:Play()
+		fadeTween:Play()
+		
+		-- After animation, hide dock and show restore button
+		task.delay(0.4, function()
+			dock.Visible = false
+			restoreButton.Visible = true
+			restoreButton.BackgroundTransparency = 1
+			restoreButton.Position = UDim2.new(0.5, -20, 1, 10)
+			
+			local restoreFade = TweenService:Create(restoreButton, tweenInfo, {
+				BackgroundTransparency = 0.15,
+				Position = UDim2.new(0.5, -20, 1, -50)
+			})
+			restoreFade:Play()
+		end)
+		
+		dockHidden = true
+	end
+end
+
+-- Minimize icon (added to dock)
+createDockIcon("📍", "Hide", function()
+	if not dockHidden then
+		animateDock(false)
+	end
+end)
+
+-- Restore button click
+restoreButton.Activated:Connect(function()
+	if dockHidden then
+		animateDock(true)
+	end
+end)
+
 task.spawn(function()
 	local character = Player.Character or Player.CharacterAdded:Wait()
 	local success, err = pcall(function() setUV(true) end)
@@ -3176,8 +3272,8 @@ task.spawn(function()
 	end
 end)
 
-print("Unavatar Compact Dock UI loaded")
-print("UV will be enabled automatically.")
+print("Unavatar Dock UI loaded with Minimize feature")
+print("Click 📍 to minimize, click ▲ to restore")
 
 game:GetService("UserInputService").InputBegan:Connect(function(input,gpe)
 	if not gpe then
@@ -3196,6 +3292,13 @@ game:GetService("UserInputService").InputBegan:Connect(function(input,gpe)
 			morphEveryone()
 		elseif input.KeyCode == Enum.KeyCode.Equals then
 			startTargetSelection()
+		elseif input.KeyCode == Enum.KeyCode.H then
+			-- H key toggles dock minimize
+			if dockHidden then
+				animateDock(true)
+			else
+				animateDock(false)
+			end
 		end
 	end
 end)
