@@ -2781,7 +2781,7 @@ function run(Player)
 	end)
 
 --------------------------------------------------
--- MACOS DOCK STYLE UI (GREEN THEME)
+-- COMPACT MACOS DOCK UI (GREEN THEME, CLOSER TO BOTTOM)
 --------------------------------------------------
 
 local UIS = game:GetService("UserInputService")
@@ -2790,73 +2790,72 @@ local Camera = workspace.CurrentCamera
 local PlayerGui = Player:WaitForChild("PlayerGui")
 
 local function addCorner(object, radius)
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, radius)
-    corner.Parent = object
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, radius)
+	corner.Parent = object
 end
 
 local function addStroke(object, color, thickness, transparency)
-    local s = Instance.new("UIStroke")
-    s.Color = color
-    s.Thickness = thickness
-    s.Transparency = transparency or 0
-    s.Parent = object
+	local s = Instance.new("UIStroke")
+	s.Color = color
+	s.Thickness = thickness
+	s.Transparency = transparency or 0
+	s.Parent = object
 end
 
 local DOCK_COLORS = {
-    Dock = Color3.fromRGB(30, 40, 35),
-    DockStroke = Color3.fromRGB(80, 180, 100),
-    Icon = Color3.fromRGB(45, 60, 50),
-    IconHover = Color3.fromRGB(60, 80, 65),
-    Green = Color3.fromRGB(80, 180, 100),
-    White = Color3.fromRGB(245, 250, 245),
-    Panel = Color3.fromRGB(35, 45, 40)
+	Dock = Color3.fromRGB(30, 40, 35),
+	DockStroke = Color3.fromRGB(80, 180, 100),
+	Icon = Color3.fromRGB(45, 60, 50),
+	IconHover = Color3.fromRGB(60, 80, 65),
+	Green = Color3.fromRGB(80, 180, 100),
+	White = Color3.fromRGB(245, 250, 245),
+	Panel = Color3.fromRGB(35, 45, 40)
 }
 
 local uvEnabled = false
-local uvButton = nil
 
 local function setUV(enabled)
-    local data = PlayerData[Player.Name]
-    if not data then return false end
-    data.UVToggle = enabled
-    uvEnabled = enabled
-    local character = Player.Character or Player.CharacterAdded:Wait()
-    Function.CharacterExecute(character, Player.Name)
-    return true
+	local data = PlayerData[Player.Name]
+	if not data then return false end
+	data.UVToggle = enabled
+	uvEnabled = enabled
+	local character = Player.Character or Player.CharacterAdded:Wait()
+	Function.CharacterExecute(character, Player.Name)
+	return true
 end
 
 local function toggleUV()
-    setUV(not uvEnabled)
+	setUV(not uvEnabled)
 end
 
 local function increaseScale()
-    local data = PlayerData[Player.Name]
-    if not data then return end
-    data.BreastsScale += 0.1
-    data.ButtsScale += 0.1
-    Function.CharacterExecute(Player.Character, Player.Name)
+	local data = PlayerData[Player.Name]
+	if not data then return end
+	data.BreastsScale += 0.1
+	data.ButtsScale += 0.1
+	Function.CharacterExecute(Player.Character, Player.Name)
 end
 
 local function decreaseScale()
-    local data = PlayerData[Player.Name]
-    if not data then return end
-    data.BreastsScale -= 0.1
-    data.ButtsScale -= 0.1
-    Function.CharacterExecute(Player.Character, Player.Name)
+	local data = PlayerData[Player.Name]
+	if not data then return end
+	data.BreastsScale -= 0.1
+	data.ButtsScale -= 0.1
+	Function.CharacterExecute(Player.Character, Player.Name)
 end
 
 local function morphEveryone()
-    local localData = PlayerData[Player.Name]
-    for _, targetPlayer in ipairs(Players:GetPlayers()) do
-        Function.PlayerDataAdd(targetPlayer.Name)
-        PlayerData[targetPlayer.Name].UVToggle = localData.UVToggle
-        PlayerData[targetPlayer.Name].BreastsScale = localData.BreastsScale
-        PlayerData[targetPlayer.Name].ButtsScale = localData.ButtsScale
-        if targetPlayer.Character then
-            Function.CharacterExecute(targetPlayer.Character, targetPlayer.Name)
-        end
-    end
+	local localData = PlayerData[Player.Name]
+	for _, targetPlayer in ipairs(Players:GetPlayers()) do
+		Function.PlayerDataAdd(targetPlayer.Name)
+		PlayerData[targetPlayer.Name].UVToggle = localData.UVToggle
+		PlayerData[targetPlayer.Name].BreastsScale = localData.BreastsScale
+		PlayerData[targetPlayer.Name].ButtsScale = localData.ButtsScale
+		if targetPlayer.Character then
+			Function.CharacterExecute(targetPlayer.Character, targetPlayer.Name)
+		end
+	end
 end
 
 local playerListGui = Instance.new("ScreenGui")
@@ -2869,8 +2868,8 @@ playerListGui.Enabled = false
 playerListGui.Parent = PlayerGui
 
 local listFrame = Instance.new("Frame")
-listFrame.Size = UDim2.fromOffset(300, 400)
-listFrame.Position = UDim2.new(0.5, -150, 0.5, -200)
+listFrame.Size = UDim2.fromOffset(280, 380)
+listFrame.Position = UDim2.new(0.5, -140, 0.5, -190)
 listFrame.BackgroundColor3 = DOCK_COLORS.Panel
 listFrame.BorderSizePixel = 0
 listFrame.Parent = playerListGui
@@ -2915,77 +2914,189 @@ listLayout.SortOrder = Enum.SortOrder.LayoutOrder
 listLayout.Parent = scrollingFrame
 
 local function updatePlayerList()
-    for _, child in ipairs(scrollingFrame:GetChildren()) do
-        if child:IsA("GuiObject") then child:Destroy() end
-    end
-    
-    local localData = PlayerData[Player.Name]
-    
-    for _, targetPlayer in ipairs(Players:GetPlayers()) do
-        local item = Instance.new("Frame")
-        item.Size = UDim2.new(1, 0, 0, 50)
-        item.BackgroundColor3 = DOCK_COLORS.Icon
-        item.BorderSizePixel = 0
-        item.Parent = scrollingFrame
-        addCorner(item, 8)
-        
-        local btn = Instance.new("TextButton")
-        btn.Size = UDim2.new(1, 0, 1, 0)
-        btn.BackgroundTransparency = 1
-        btn.Text = ""
-        btn.Parent = item
-        
-        local thumb = Instance.new("ImageLabel")
-        thumb.Size = UDim2.fromOffset(36, 36)
-        thumb.Position = UDim2.fromOffset(7, 7)
-        thumb.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
-        thumb.BorderSizePixel = 0
-        thumb.Parent = item
-        addCorner(thumb, 18)
-        
-        task.spawn(function()
-            local success, thumbUrl = pcall(function()
-                return Players:GetUserThumbnailAsync(targetPlayer.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size48x48)
-            end)
-            if success then thumb.Image = thumbUrl end
-        end)
-        
-        local nameLabel = Instance.new("TextLabel")
-        nameLabel.Size = UDim2.new(1, -60, 1, 0)
-        nameLabel.Position = UDim2.fromOffset(50, 0)
-        nameLabel.BackgroundTransparency = 1
-        nameLabel.Text = targetPlayer.Name
-        nameLabel.TextColor3 = DOCK_COLORS.White
-        nameLabel.TextSize = 14
-        nameLabel.Font = Enum.Font.GothamBold
-        nameLabel.TextXAlignment = Enum.TextXAlignment.Left
-        nameLabel.Parent = item
-        
-        btn.Activated:Connect(function()
-            Function.PlayerDataAdd(targetPlayer.Name)
-            PlayerData[targetPlayer.Name].UVToggle = localData.UVToggle
-            PlayerData[targetPlayer.Name].BreastsScale = localData.BreastsScale
-            PlayerData[targetPlayer.Name].ButtsScale = localData.ButtsScale
-            
-            if targetPlayer.Character then
-                Function.CharacterExecute(targetPlayer.Character, targetPlayer.Name)
-            end
-            playerListGui.Enabled = false
-        end)
-    end
-    
-    task.defer(function()
-        scrollingFrame.CanvasSize = UDim2.fromOffset(0, listLayout.AbsoluteContentSize.Y + 16)
-    end)
+	for _, child in ipairs(scrollingFrame:GetChildren()) do
+		if child:IsA("GuiObject") then child:Destroy() end
+	end
+	
+	local localData = PlayerData[Player.Name]
+	
+	for _, targetPlayer in ipairs(Players:GetPlayers()) do
+		local item = Instance.new("Frame")
+		item.Size = UDim2.new(1, 0, 0, 50)
+		item.BackgroundColor3 = DOCK_COLORS.Icon
+		item.BorderSizePixel = 0
+		item.Parent = scrollingFrame
+		addCorner(item, 8)
+		
+		local btn = Instance.new("TextButton")
+		btn.Size = UDim2.new(1, 0, 1, 0)
+		btn.BackgroundTransparency = 1
+		btn.Text = ""
+		btn.Parent = item
+		
+		local thumb = Instance.new("ImageLabel")
+		thumb.Size = UDim2.fromOffset(36, 36)
+		thumb.Position = UDim2.fromOffset(7, 7)
+		thumb.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+		thumb.BorderSizePixel = 0
+		thumb.Parent = item
+		addCorner(thumb, 18)
+		
+		task.spawn(function()
+			local success, thumbUrl = pcall(function()
+				return Players:GetUserThumbnailAsync(targetPlayer.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size48x48)
+			end)
+			if success then thumb.Image = thumbUrl end
+		end)
+		
+		local nameLabel = Instance.new("TextLabel")
+		nameLabel.Size = UDim2.new(1, -60, 1, 0)
+		nameLabel.Position = UDim2.fromOffset(50, 0)
+		nameLabel.BackgroundTransparency = 1
+		nameLabel.Text = targetPlayer.Name
+		nameLabel.TextColor3 = DOCK_COLORS.White
+		nameLabel.TextSize = 14
+		nameLabel.Font = Enum.Font.GothamBold
+		nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+		nameLabel.Parent = item
+		
+		btn.Activated:Connect(function()
+			Function.PlayerDataAdd(targetPlayer.Name)
+			PlayerData[targetPlayer.Name].UVToggle = localData.UVToggle
+			PlayerData[targetPlayer.Name].BreastsScale = localData.BreastsScale
+			PlayerData[targetPlayer.Name].ButtsScale = localData.ButtsScale
+			
+			if targetPlayer.Character then
+				Function.CharacterExecute(targetPlayer.Character, targetPlayer.Name)
+			end
+			playerListGui.Enabled = false
+		end)
+	end
+	
+	task.defer(function()
+		scrollingFrame.CanvasSize = UDim2.fromOffset(0, listLayout.AbsoluteContentSize.Y + 16)
+	end)
 end
 
 listClose.Activated:Connect(function()
-    playerListGui.Enabled = false
+	playerListGui.Enabled = false
 end)
 
 local function startTargetSelection()
-    updatePlayerList()
-    playerListGui.Enabled = true
+	updatePlayerList()
+	playerListGui.Enabled = true
+end
+
+-- Settings Panel
+local settingsGui = Instance.new("ScreenGui")
+settingsGui.Name = "SettingsGui"
+settingsGui.ResetOnSpawn = false
+settingsGui.IgnoreGuiInset = true
+settingsGui.DisplayOrder = 35
+settingsGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+settingsGui.Enabled = false
+settingsGui.Parent = PlayerGui
+
+local settingsFrame = Instance.new("Frame")
+settingsFrame.Size = UDim2.fromOffset(300, 250)
+settingsFrame.Position = UDim2.new(0.5, -150, 0.5, -125)
+settingsFrame.BackgroundColor3 = DOCK_COLORS.Panel
+settingsFrame.BorderSizePixel = 0
+settingsFrame.Parent = settingsGui
+addCorner(settingsFrame, 16)
+addStroke(settingsFrame, DOCK_COLORS.Green, 2, 0.15)
+
+local settingsTitle = Instance.new("TextLabel")
+settingsTitle.Size = UDim2.new(1, -40, 0, 40)
+settingsTitle.Position = UDim2.fromOffset(20, 0)
+settingsTitle.BackgroundTransparency = 1
+settingsTitle.Text = "SETTINGS"
+settingsTitle.TextColor3 = DOCK_COLORS.White
+settingsTitle.TextSize = 16
+settingsTitle.Font = Enum.Font.GothamBold
+settingsTitle.TextXAlignment = Enum.TextXAlignment.Left
+settingsTitle.Parent = settingsFrame
+
+local settingsClose = Instance.new("TextButton")
+settingsClose.Size = UDim2.fromOffset(32, 32)
+settingsClose.Position = UDim2.new(1, -40, 0, 4)
+settingsClose.BackgroundColor3 = Color3.fromRGB(160, 55, 65)
+settingsClose.Text = "×"
+settingsClose.TextColor3 = DOCK_COLORS.White
+settingsClose.TextSize = 23
+settingsClose.Font = Enum.Font.GothamBold
+settingsClose.BorderSizePixel = 0
+settingsClose.Parent = settingsFrame
+addCorner(settingsClose, 10)
+
+local settingsContent = Instance.new("Frame")
+settingsContent.Size = UDim2.new(1, -20, 1, -60)
+settingsContent.Position = UDim2.fromOffset(10, 50)
+settingsContent.BackgroundTransparency = 1
+settingsContent.Parent = settingsFrame
+
+local settingsLayout = Instance.new("UIListLayout")
+settingsLayout.Padding = UDim.new(0, 10)
+settingsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+settingsLayout.Parent = settingsContent
+
+local function addSettingButton(label, callback)
+	local button = Instance.new("TextButton")
+	button.Size = UDim2.new(1, 0, 0, 40)
+	button.BackgroundColor3 = DOCK_COLORS.Icon
+	button.Text = label
+	button.TextColor3 = DOCK_COLORS.White
+	button.Font = Enum.Font.GothamBold
+	button.TextSize = 14
+	button.BorderSizePixel = 0
+	button.Parent = settingsContent
+	addCorner(button, 8)
+	
+	button.Activated:Connect(function()
+		local success, err = pcall(callback)
+		if not success then warn("Setting failed:", err) end
+	end)
+	
+	return button
+end
+
+local uvStatusButton = addSettingButton("UV: OFF", function()
+	toggleUV()
+	uvStatusButton.Text = uvEnabled and "UV: ON" or "UV: OFF"
+	uvStatusButton.BackgroundColor3 = uvEnabled and Color3.fromRGB(35, 145, 90) or DOCK_COLORS.Icon
+end)
+
+addSettingButton("Reset Scale to Default", function()
+	local data = PlayerData[Player.Name]
+	if data then
+		data.BreastsScale = 1
+		data.ButtsScale = 1
+		Function.CharacterExecute(Player.Character, Player.Name)
+	end
+end)
+
+addSettingButton("Toggle Physics", function()
+	local data = PlayerData[Player.Name]
+	if data then
+		data.BodyPartPhysics = not data.BodyPartPhysics
+		Function.CharacterExecute(Player.Character, Player.Name)
+	end
+end)
+
+addSettingButton("Reset Morph", function()
+	local data = PlayerData[Player.Name]
+	if data then
+		data.MorphActive = false
+		Function.CharacterReset(Player.Character, Player.Name)
+	end
+end)
+
+settingsClose.Activated:Connect(function()
+	settingsGui.Enabled = false
+end)
+
+local function openSettings()
+	settingsGui.Enabled = true
 end
 
 local oldGui = PlayerGui:FindFirstChild("ClemonMobileMenu")
@@ -2999,75 +3110,73 @@ mobileGui.DisplayOrder = 20
 mobileGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 mobileGui.Parent = PlayerGui
 
--- macOS Style Dock (Centered at bottom)
+-- Smaller Dock (350px wide, 55px tall, closer to bottom)
 local dock = Instance.new("Frame")
 dock.Name = "Dock"
-dock.Size = UDim2.fromOffset(420, 70)
-dock.Position = UDim2.new(0.5, -210, 1, -90) -- Centered at bottom
+dock.Size = UDim2.fromOffset(350, 55)
+dock.Position = UDim2.new(0.5, -175, 1, -65) -- Closer to bottom
 dock.BackgroundColor3 = DOCK_COLORS.Dock
 dock.BackgroundTransparency = 0.15
 dock.BorderSizePixel = 0
 dock.ZIndex = 50
 dock.Parent = mobileGui
-addCorner(dock, 20)
+addCorner(dock, 16)
 addStroke(dock, DOCK_COLORS.DockStroke, 2, 0.3)
 
 local dockLayout = Instance.new("UIListLayout")
-dockLayout.Padding = UDim.new(0, 8)
+dockLayout.Padding = UDim.new(0, 6)
 dockLayout.FillDirection = Enum.FillDirection.Horizontal
 dockLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 dockLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 dockLayout.Parent = dock
 
 local function createDockIcon(icon, label, callback)
-    local iconButton = Instance.new("TextButton")
-    iconButton.Size = UDim2.fromOffset(50, 50)
-    iconButton.BackgroundColor3 = DOCK_COLORS.Icon
-    iconButton.Text = icon
-    iconButton.TextColor3 = DOCK_COLORS.White
-    iconButton.TextSize = 24
-    iconButton.Font = Enum.Font.GothamBold
-    iconButton.BorderSizePixel = 0
-    iconButton.ZIndex = 51
-    iconButton.Parent = dock
-    addCorner(iconButton, 12)
-    
-    iconButton.MouseEnter:Connect(function()
-        iconButton.BackgroundColor3 = DOCK_COLORS.IconHover
-        iconButton.Size = UDim2.fromOffset(55, 55)
-    end)
-    
-    iconButton.MouseLeave:Connect(function()
-        iconButton.BackgroundColor3 = DOCK_COLORS.Icon
-        iconButton.Size = UDim2.fromOffset(50, 50)
-    end)
-    
-    iconButton.Activated:Connect(function()
-        local success, err = pcall(callback)
-        if not success then warn("Icon action failed:", err) end
-    end)
-    
-    return iconButton
+	local iconButton = Instance.new("TextButton")
+	iconButton.Size = UDim2.fromOffset(42, 42)
+	iconButton.BackgroundColor3 = DOCK_COLORS.Icon
+	iconButton.Text = icon
+	iconButton.TextColor3 = DOCK_COLORS.White
+	iconButton.TextSize = 20
+	iconButton.Font = Enum.Font.GothamBold
+	iconButton.BorderSizePixel = 0
+	iconButton.ZIndex = 51
+	iconButton.Parent = dock
+	addCorner(iconButton, 10)
+	
+	iconButton.MouseEnter:Connect(function()
+		iconButton.BackgroundColor3 = DOCK_COLORS.IconHover
+		iconButton.Size = UDim2.fromOffset(46, 46)
+	end)
+	
+	iconButton.MouseLeave:Connect(function()
+		iconButton.BackgroundColor3 = DOCK_COLORS.Icon
+		iconButton.Size = UDim2.fromOffset(42, 42)
+	end)
+	
+	iconButton.Activated:Connect(function()
+		local success, err = pcall(callback)
+		if not success then warn("Icon action failed:", err) end
+	end)
+	
+	return iconButton
 end
 
 createDockIcon("☀", "UV", toggleUV)
-createDockIcon("+", "Scale+", increaseScale)
-createDockIcon("-", "Scale-", decreaseScale)
+createDockIcon("+", "+", increaseScale)
+createDockIcon("-", "-", decreaseScale)
 createDockIcon("👥", "All", morphEveryone)
 createDockIcon("👤", "Pick", startTargetSelection)
-createDockIcon("⚙", "Settings", function()
-    print("Settings clicked - add settings panel here")
-end)
+createDockIcon("⚙", "Set", openSettings)
 
 task.spawn(function()
-    local character = Player.Character or Player.CharacterAdded:Wait()
-    local success, err = pcall(function() setUV(true) end)
-    if not success then
-        warn("Could not enable UV automatically:", err)
-    end
+	local character = Player.Character or Player.CharacterAdded:Wait()
+	local success, err = pcall(function() setUV(true) end)
+	if not success then
+		warn("Could not enable UV automatically:", err)
+	end
 end)
 
-print("Unavatar macOS Dock UI loaded (Green Theme)")
+print("Unavatar Compact Dock UI loaded")
 print("UV will be enabled automatically.")
 
 game:GetService("UserInputService").InputBegan:Connect(function(input,gpe)
